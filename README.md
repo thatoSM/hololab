@@ -26,6 +26,9 @@ npm run lint && npm run typecheck && npm test && npm run build
 
 Notes on what was *not* verified: the session that built this could not reach celestrak.org or opensky-network.org, so the response shapes were coded from their documentation and tested on hand-made fixtures, not live data. The South African satellite group uses CelesTrak name searches (ZACUBE, SUMBANDILA, MDASAT, NSIGHT, TSHEPISO, SUNSAT) that are unconfirmed; check the first cache run for what it returns. Error estimates shown in the HUD are rule-of-thumb models labelled as such, until the accuracy check below records measurements.
 
+## Southern Africa view and flight coverage
+The camera starts centred over Sebokeng (button: Reset view). Flights are requested for one box only (lat -36 to -15, lon 10 to 40, dashed outline); nothing outside it is shown. OpenSky is crowd-sourced ADS-B, so there is no data where no volunteer receiver hears an aircraft (oceans, parts of the interior, low-flying aircraft). The "Flight coverage gaps" overlay shades 2-degree cells where no aircraft has been reported yet this session. It cannot distinguish empty sky from missing coverage; it only shows where we have no evidence. Cells clear as aircraft appear, so leave the layer on for a while for a fuller picture.
+
 ## Performance
 Satellite positions for each group are computed by SGP4 in a Web Worker (`src/earth/sat/worker.ts`) and drawn as one point-sprite draw call per group (a single draw call, not an InstancedMesh; sprites are cheaper than instanced quads for dots this small). The main thread only copies a Float32Array.
 
