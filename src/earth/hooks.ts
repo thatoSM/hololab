@@ -1,0 +1,94 @@
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { fetchQuakes, type Quake } from './data/usgs'
+import { fetchFlights, MIN_POLL_MS, LOW_DATA_POLL_MS, type Flight } from './data/opensky'
+import { fetchGpGroup } from './data/celestrak'
+import { buildSat, type Sat } from './sat/propagate'
+
+export type Status = 'off' | 'loading' | 'ok' | 'error'
+
+export interface Feed<T> {
+  data: T
+  fetchedAt: number | null
+  status: Status
+  error: string | null
+}
+
+export function useNow(intervalMs = 1000): number {
+  const [now, setNow] = useState(() => Date.now())
+  useEffect(() => {
+    const id = setInterval(() => setNow(Date.now()), intervalMs)
+    return () => clearInterval(id)
+  }, [intervalMs])
+  return now
+}
+
+/** Generic poller: runs `load` immediately when enabled, then every `everyMs`, pausing while the tab is hidden. */
+function usePoll<T>(enabled: boolean, everyMs: number, empty: T, load: (signal: AbortSignal) => Promise<{ data: T; retryAfterMs?: number | null }>): Feed<T> {
+  const [feed, setFeed] = useState<Feed<T>>({ data: empty, fetchedAt: null, status: 'off', error: null })
+  const loadRef = useRef(load)
+  useEffect(() => {
+    loadRef.current = load
+  })
+  useEffect(() => {
+    if (!enabled) {
+      setFeed((f) => ({ ...f, status: 'off' }))
+      return
+    }
+    let timer: ReturnType<typeof setTimeout> | undefined
+    const ctrl = new AbortController()
+    let cancelled = false
+    const run = async () => {
+      if (document.hidden) {
+        timer = setTimeout(run, 15_000)
+        return
+      }
+      setFeed((f) => ({ ...f, status: f.fetchedAt ? f.status : 'loading' }))
+      let next = everyMs
+      try {
+        const r = await loadRef.current(ctrl.signal)
+        if (cancelled) return
+        setFeed({ data: r.data, fetchedAt: Date.now(), status: 'ok', error: null })
+      } catch (e) {
+        if (cancelled) return
+        const err = e as Error & { retryAfterMs?: number | null }
+        next = Math.max(everyMs, err.retryAfterMs ?? 0)
+        setFeed((f) => ({ ...f, status: 'error', error: err.message }))
+      }
+      timer = setTimeout(run, next)
+    }
+    run()
+    return () => {
+      cancelled = true
+      ctrl.abort()
+      clearTimeout(timer)
+    }
+  }, [enabled, everyMs])
+  return feed
+}
+
+const EMPTY_QUAKES: Quake[] = []
+export function useQuakes(enabled: boolean) {
+  return usePoll(enabled, 5 * 60_000, EMPTY_QUAKES, async (signal) => ({ data: (await fetchQuakes(signal)).quakes }))
+}
+
+const EMPTY_FLIGHTS: Flight[] = []
+export function useFlights(enabled: boolean, lowData: boolean) {
+  const feed = usePoll(enabled, lowData ? LOW_DATA_POLL_MS : MIN_POLL_MS, EMPTY_FLIGHTS, async (signal) => {
+    const r = await fetchFlights(undefined, signal)
+    if (!r.ok) throw Object.assign(new Error(r.message), { retryAfterMs: r.retryAfterMs })
+    return { data: r.flights }
+  })
+  return feed
+}
+
+const EMPTY_SATS: Sat[] = []
+export function useSatGroup(id: string, enabled: boolean) {
+  const feed = usePoll(enabled, 30 * 60_000, EMPTY_SATS, async (signal) => {
+    const { records, fetchedAt } = await fetchGpGroup(id, signal)
+    const sats = records.map(buildSat).filter((s): s is Sat => s !== null)
+    return { data: Object.assign(sats, { cacheTime: fetchedAt }) }
+  })
+  // The age that matters is when the cache job fetched from CelesTrak, not when we read it.
+  const cacheTime = useMemo(() => (feed.data as Sat[] & { cacheTime?: number }).cacheTime ?? null, [feed.data])
+  return { ...feed, cacheTime }
+}

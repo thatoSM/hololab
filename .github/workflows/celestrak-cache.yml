@@ -1,0 +1,39 @@
+name: CelesTrak cache
+# Fetches satellite element sets every 3 h and publishes them as compact JSON on the `data` branch.
+# The branch is replaced each run (single orphan commit) so the repo does not grow.
+on:
+  schedule:
+    - cron: '17 */3 * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: celestrak-cache
+  cancel-in-progress: false
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Load previous data branch (if any)
+        run: |
+          mkdir -p data-out
+          if git ls-remote --exit-code --heads origin data >/dev/null 2>&1; then
+            git fetch --depth 1 origin data
+            git --work-tree=data-out checkout FETCH_HEAD -- . || true
+            git reset -q
+          fi
+      - run: node scripts/fetch-celestrak.mjs data-out/gp
+      - name: Publish
+        working-directory: data-out
+        run: |
+          rm -rf .git
+          git init -q -b data
+          git config user.name "hololab-cache[bot]"
+          git config user.email "actions@users.noreply.github.com"
+          git add -A
+          git commit -q -m "GP cache $(date -u +%Y-%m-%dT%H:%MZ)"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" data
