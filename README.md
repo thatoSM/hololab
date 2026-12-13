@@ -37,6 +37,9 @@ Limits, stated plainly: this is screening on mean elements. Element-set error is
 |---|---|---|---|---|
 | _not yet measured_ | | | | |
 
+## Weather-satellite ground station (Meteor-M LRPT)
+See [docs/ground-station.md](docs/ground-station.md): which satellites are believed to still transmit (not confirmed live), antenna build, SatDump pipeline, pass scheduler (`scripts/schedule-passes.ts`, reuses the app's predictor) and auto-publish to a `passes` branch that the globe displays. Code and docs only: nothing has run with real hardware yet, and image placement is an approximate ribbon along the ground track.
+
 ## Southern Africa view and flight coverage
 The camera starts centred over Sebokeng (button: Reset view). Flights are requested for one box only (lat -36 to -15, lon 10 to 40, dashed outline); nothing outside it is shown. OpenSky is crowd-sourced ADS-B, so there is no data where no volunteer receiver hears an aircraft (oceans, parts of the interior, low-flying aircraft). The "Flight coverage gaps" overlay shades 2-degree cells where no aircraft has been reported yet this session. It cannot distinguish empty sky from missing coverage; it only shows where we have no evidence. Cells clear as aircraft appear, so leave the layer on for a while for a fuller picture.
 
