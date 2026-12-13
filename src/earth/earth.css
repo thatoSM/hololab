@@ -36,3 +36,4 @@
 .ew-bottom .warn { max-width: none; }
 .hud.ew-bottom { left: 340px; transform: none; max-width: calc(100vw - 352px); overflow: hidden; }
 @media (max-width: 1100px) { .hud.ew-bottom { max-width: calc(100vw - 352px); flex-wrap: wrap; white-space: normal; } .ew-bottom .slider { width: 220px; } }
+.btn.reset { margin-top: 10px; font-size: 11px; width: 100%; }

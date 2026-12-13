@@ -7,6 +7,7 @@ import { STALE_AFTER } from '../freshness'
 import { orbitPath, type Sat } from '../sat/propagate'
 import { SatWorkerClient } from '../sat/workerClient'
 import type { GpRecord } from '../data/celestrak'
+import { CELL_DEG, type Cell } from '../data/coverage'
 import { deadReckon, type Flight } from '../data/opensky'
 import type { Quake } from '../data/usgs'
 
@@ -93,4 +94,47 @@ export function QuakeLayer({ quakes, feedStale, selected, onPick }: PickProps & 
     }
   }
   return <PointCloud count={quakes.length} fill={fill} intervalMs={60_000} version={[quakes, selected, feedStale]} onPick={onPick} />
+}
+
+const corner = (lat: number, lon: number) => new THREE.Vector3(...latLonToScene(lat, lon, 0.5))
+
+/** Translucent amber tiles over cells with no flight reports yet, plus the outline of the OpenSky query box. */
+export function CoverageLayer({ gaps, bbox }: { gaps: Cell[]; bbox: { lamin: number; lomin: number; lamax: number; lomax: number } }) {
+  const geom = useMemo(() => {
+    const pos: number[] = []
+    for (const c of gaps) {
+      // Split each 2 deg cell into 4 so the tiles follow the curvature.
+      const h = CELL_DEG / 2
+      for (let i = 0; i < 2; i++) {
+        for (let j = 0; j < 2; j++) {
+          const a = corner(c.lat + i * h, c.lon + j * h)
+          const b = corner(c.lat + i * h, c.lon + (j + 1) * h)
+          const d = corner(c.lat + (i + 1) * h, c.lon + j * h)
+          const e = corner(c.lat + (i + 1) * h, c.lon + (j + 1) * h)
+          pos.push(a.x, a.y, a.z, b.x, b.y, b.z, d.x, d.y, d.z, b.x, b.y, b.z, e.x, e.y, e.z, d.x, d.y, d.z)
+        }
+      }
+    }
+    const g = new THREE.BufferGeometry()
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3))
+    return g
+  }, [gaps])
+  useEffect(() => () => geom.dispose(), [geom])
+  const outline = useMemo(() => {
+    const pts: THREE.Vector3[] = []
+    const step = 1
+    for (let lon = bbox.lomin; lon <= bbox.lomax; lon += step) pts.push(corner(bbox.lamin, lon))
+    for (let lat = bbox.lamin; lat <= bbox.lamax; lat += step) pts.push(corner(lat, bbox.lomax))
+    for (let lon = bbox.lomax; lon >= bbox.lomin; lon -= step) pts.push(corner(bbox.lamax, lon))
+    for (let lat = bbox.lamax; lat >= bbox.lamin; lat -= step) pts.push(corner(lat, bbox.lomin))
+    return pts
+  }, [bbox])
+  return (
+    <group>
+      <mesh geometry={geom} renderOrder={1}>
+        <meshBasicMaterial color="#ff8a00" transparent opacity={0.16} depthWrite={false} side={THREE.DoubleSide} />
+      </mesh>
+      <Line points={outline} color="#ff8a00" lineWidth={1} transparent opacity={0.5} dashed dashSize={0.02} gapSize={0.015} />
+    </group>
+  )
 }

@@ -1,16 +1,17 @@
-import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Suspense, type ElementRef, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Canvas } from '@react-three/fiber'
 import { Html, OrbitControls, Stars } from '@react-three/drei'
 import * as THREE from 'three'
 import { Globe } from './scene/Globe'
-import { FlightLayer, OrbitPath, QuakeLayer, SatLayer } from './scene/layers'
+import { CoverageLayer, FlightLayer, OrbitPath, QuakeLayer, SatLayer } from './scene/layers'
+import { accumulateCoverage, gapCells } from './data/coverage'
 import { AccuracyCheck, HealthBar, LayerPanel, ObjectHud, TimeBar, type CheckResult, type Chip, type Hud, type LayerRow } from './ui/panels'
 import { fetchIssLive, positionErrorKm } from './accuracy'
 import { useFlights, useNow, useQuakes, useSatGroup } from './hooks'
 import { latLonToScene, OBSERVER } from './geo'
 import { sunDirection } from './sun'
 import { SAT_GROUPS, gpStale } from './data/celestrak'
-import { deadReckon, flightFreshness } from './data/opensky'
+import { deadReckon, flightFreshness, SA_BBOX } from './data/opensky'
 import { quakeFreshness } from './data/usgs'
 import { formatAge, ageMs } from './freshness'
 import { buildSat, satFreshness, stateAt } from './sat/propagate'
@@ -40,6 +41,10 @@ export function EarthWatch() {
   })
   const [on, setOn] = useState<Record<string, boolean>>({ stations: true, starlink: false, weather: false, sa: false, flights: true, quakes: true })
   const [sel, setSel] = useState<Sel>(null)
+  const [showGaps, setShowGaps] = useState(true)
+  const controls = useRef<ElementRef<typeof OrbitControls>>(null)
+  const seen = useRef(new Set<string>())
+  const [gaps, setGaps] = useState(() => gapCells(seen.current))
   const [check, setCheck] = useState<{ result: CheckResult | null; busy: boolean; message: string | null }>({ result: null, busy: false, message: null })
 
   const quakes = useQuakes(on.quakes, lowData)
@@ -50,6 +55,11 @@ export function EarthWatch() {
     weather: useSatGroup('weather', on.weather, lowData),
     sa: useSatGroup('sa', on.sa, lowData),
   }
+
+  // Coverage is accumulated per session: a cell leaves the gap list once any aircraft has been reported in it.
+  useEffect(() => {
+    if (flights.fetchedAt && accumulateCoverage(seen.current, flights.data) > 0) setGaps(gapCells(seen.current))
+  }, [flights.data, flights.fetchedAt])
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setSel(null)
@@ -199,8 +209,9 @@ export function EarthWatch() {
         )}
         {on.flights && offsetMin === 0 && <FlightLayer flights={flights.data} feedStale={flightsStale} getTime={getTime} selected={sel?.kind === 'flight' ? sel.i : null} onPick={(i) => setSel({ kind: 'flight', i })} />}
         {on.quakes && <QuakeLayer quakes={quakeList} feedStale={quakesStale} selected={sel?.kind === 'quake' ? sel.i : null} onPick={(i) => setSel({ kind: 'quake', i })} />}
+        {on.flights && showGaps && flights.fetchedAt != null && <CoverageLayer gaps={gaps} bbox={SA_BBOX} />}
         {selSat && <OrbitPath sat={selSat} atMs={simNow} />}
-        <OrbitControls enablePan={false} minDistance={1.12} maxDistance={12} rotateSpeed={0.5} zoomSpeed={0.7} />
+        <OrbitControls ref={controls} enablePan={false} minDistance={1.12} maxDistance={12} rotateSpeed={0.5} zoomSpeed={0.7} />
       </Canvas>
       <HealthBar chips={chips} />
       <LayerPanel
@@ -213,6 +224,21 @@ export function EarthWatch() {
           setOn((o) => ({ ...o, starlink: false }))
         }}
       >
+        <label className="layer on lowdata">
+          <input type="checkbox" checked={showGaps} onChange={() => setShowGaps((v) => !v)} />
+          <span className="lname">Flight coverage gaps</span>
+          <span className="lmeta">Amber = no aircraft reported there yet this session ({gaps.length} cells). Could be empty sky or no ADS-B receivers nearby; OpenSky cannot tell which. Oceans and remote land are usually under-covered. Dashed box = area we query.</span>
+        </label>
+        <button
+          className="btn reset"
+          onClick={() => {
+            controls.current?.object.position.copy(startCam)
+            controls.current?.target.set(0, 0, 0)
+            controls.current?.update()
+          }}
+        >
+          RESET VIEW · SOUTHERN AFRICA
+        </button>
         <AccuracyCheck onRun={runCheck} result={check.result} busy={check.busy} message={check.message} />
       </LayerPanel>
       <ObjectHud info={info} now={now} onClose={() => setSel(null)} />
