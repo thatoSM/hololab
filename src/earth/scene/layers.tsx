@@ -1,10 +1,12 @@
-import { useMemo } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import * as THREE from 'three'
 import { Line } from '@react-three/drei'
 import { PointCloud, type FillFn } from './PointCloud'
 import { ecefToScene, latLonToScene } from '../geo'
 import { STALE_AFTER } from '../freshness'
-import { stateAt, orbitPath, type Sat } from '../sat/propagate'
+import { orbitPath, type Sat } from '../sat/propagate'
+import { SatWorkerClient } from '../sat/workerClient'
+import type { GpRecord } from '../data/celestrak'
 import { deadReckon, type Flight } from '../data/opensky'
 import type { Quake } from '../data/usgs'
 
@@ -22,27 +24,29 @@ interface PickProps {
   onPick: (i: number) => void
 }
 
-export function SatLayer({ sats, color, cacheStale, getTime, selected, onPick }: PickProps & { sats: Sat[]; color: string; cacheStale: boolean; getTime: () => number }) {
+export function SatLayer({ records, color, cacheStale, getTime, lowData, selected, onPick }: PickProps & { records: GpRecord[]; color: string; cacheStale: boolean; getTime: () => number; lowData: boolean }) {
   const base = useMemo(() => new THREE.Color(color), [color])
+  const [client, setClient] = useState<SatWorkerClient | null>(null)
+  useEffect(() => {
+    const c = new SatWorkerClient(records)
+    setClient(c)
+    return () => c.dispose()
+  }, [records])
+
   const fill: FillFn = (pos, col, size) => {
     const t = getTime()
-    const d = new Date(t)
-    for (let i = 0; i < sats.length; i++) {
-      const s = stateAt(sats[i], d)
-      if (s) {
-        const p = ecefToScene(s.x, s.y, s.z)
-        pos[i * 3] = p[0]
-        pos[i * 3 + 1] = p[1]
-        pos[i * 3 + 2] = p[2]
-      } else {
-        pos[i * 3] = pos[i * 3 + 1] = pos[i * 3 + 2] = 0 // hidden inside the globe
-      }
-      const stale = cacheStale || Math.abs(t - sats[i].epochMs) > STALE_AFTER.satEpoch
+    if (client) {
+      client.request(t)
+      if (client.latest && client.latest.length === pos.length) pos.set(client.latest)
+    }
+    for (let i = 0; i < records.length; i++) {
+      const stale = cacheStale || Math.abs(t - records[i].epochMs) > STALE_AFTER.satEpoch
       setColor(col, i, i === selected ? WHITE : stale ? GREY : base)
-      size[i] = i === selected ? 9 : 3.5
+      size[i] = i === selected ? 9 : lowData ? 3 : 3.5
     }
   }
-  return <PointCloud count={sats.length} fill={fill} intervalMs={1000} version={[sats, selected, cacheStale, base]} onPick={onPick} />
+  // Positions come from a Web Worker (SGP4 for the whole group off the main thread), drawn as one point-sprite draw call.
+  return <PointCloud count={records.length} fill={fill} intervalMs={lowData ? 1000 : 250} version={[records, selected, cacheStale, base, client]} onPick={onPick} />
 }
 
 export function OrbitPath({ sat, atMs }: { sat: Sat; atMs: number }) {
