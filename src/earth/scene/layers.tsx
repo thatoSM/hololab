@@ -4,7 +4,8 @@ import { Line } from '@react-three/drei'
 import { PointCloud, type FillFn } from './PointCloud'
 import { ecefToScene, latLonToScene } from '../geo'
 import { STALE_AFTER } from '../freshness'
-import { orbitPath, type Sat } from '../sat/propagate'
+import { ecefAt, orbitPath, type Sat } from '../sat/propagate'
+import { gstime } from '../sat/satellite'
 import { SatWorkerClient } from '../sat/workerClient'
 import type { GpRecord } from '../data/celestrak'
 import { CELL_DEG, type Cell } from '../data/coverage'
@@ -137,4 +138,21 @@ export function CoverageLayer({ gaps, bbox }: { gaps: Cell[]; bbox: { lamin: num
       <Line points={outline} color="#ff8a00" lineWidth={1} transparent opacity={0.5} dashed dashSize={0.02} gapSize={0.015} />
     </group>
   )
+}
+
+/** The two objects of the selected close approach, drawn in red at the simulated time. */
+export function ConjunctionLayer({ a, b, getTime }: { a: Sat; b: Sat; getTime: () => number }) {
+  const red = useMemo(() => new THREE.Color('#ff2d2d'), [])
+  const fill: FillFn = (pos, col, size) => {
+    const d = new Date(getTime())
+    const gmst = gstime(d)
+    ;[a, b].forEach((s, i) => {
+      const e = ecefAt(s, d, gmst)
+      const p = e ? ecefToScene(e.x, e.y, e.z) : [0, 0, 0]
+      pos.set(p, i * 3)
+      setColor(col, i, red)
+      size[i] = 14
+    })
+  }
+  return <PointCloud count={2} fill={fill} intervalMs={250} version={[a, b]} />
 }

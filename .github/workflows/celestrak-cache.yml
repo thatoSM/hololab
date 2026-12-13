@@ -27,6 +27,9 @@ jobs:
             git reset -q
           fi
       - run: node scripts/fetch-celestrak.mjs data-out/gp
+      - run: npm ci
+      - name: Screen conjunctions (24 h, < 5 km)
+        run: npx tsx scripts/screen-conjunctions.ts data-out/gp data-out/conjunctions.json
       - name: Publish
         working-directory: data-out
         run: |

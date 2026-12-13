@@ -163,3 +163,35 @@ export function AccuracyCheck({ onRun, result, busy, message }: { onRun: () => v
     </div>
   )
 }
+
+import type { ConjEvent, ConjFile } from '../conjunction/data'
+
+const tf = new Intl.DateTimeFormat('en-ZA', { timeZone: 'Africa/Johannesburg', weekday: 'short', hour: '2-digit', minute: '2-digit', hour12: false })
+
+export function ConjunctionPanel({ file, selected, onSelect, now }: { file: ConjFile | null; selected: number | null; onSelect: (i: number) => void; now: number }) {
+  if (!file) return null
+  const gen = Date.parse(file.generatedAt)
+  const stale = now - gen > 12 * 3600_000
+  return (
+    <div className="acccheck">
+      <h3>CLOSE APPROACHES &lt; {file.thresholdKm} KM</h3>
+      <div className="hint">
+        Screened {file.primaries} stations/SA objects against {file.secondaries} catalogue objects, {file.hours} h from {formatAge(ageMs(file.fromMs, now))}. {stale && <b className="warn">STALE · </b>}
+        SGP4 mean-element screening: miss distances are uncertain by km, so these are candidates, not collision probabilities.
+      </div>
+      {file.events.length === 0 && <div className="hint">None found in this window.</div>}
+      <ul className="conj">
+        {file.events.slice(0, 12).map((e: ConjEvent, i) => (
+          <li key={i}>
+            <button className={selected === i ? 'active' : ''} onClick={() => onSelect(i)} disabled={e.tcaMs < now - 3600_000}>
+              {e.a.name} × {e.b.name}
+              <small>
+                {formatKm(e.missKm)} · {tf.format(e.tcaMs)} SAST · {e.relSpeedKms} km/s
+              </small>
+            </button>
+          </li>
+        ))}
+      </ul>
+    </div>
+  )
+}

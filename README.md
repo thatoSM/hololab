@@ -26,6 +26,17 @@ npm run lint && npm run typecheck && npm test && npm run build
 
 Notes on what was *not* verified: the session that built this could not reach celestrak.org or opensky-network.org, so the response shapes were coded from their documentation and tested on hand-made fixtures, not live data. The South African satellite group uses CelesTrak name searches (ZACUBE, SUMBANDILA, MDASAT, NSIGHT, TSHEPISO, SUNSAT) that are unconfirmed; check the first cache run for what it returns. Error estimates shown in the HUD are rule-of-thumb models labelled as such, until the accuracy check below records measurements.
 
+## Close approaches (conjunction screening)
+The CelesTrak cache workflow also runs `scripts/screen-conjunctions.ts`: ISS/stations and South African satellites against the `active` and debris groups (cosmos-1408, fengyun-1c, iridium-33, cosmos-2251 debris), next 24 h, miss distance under 5 km. Method: altitude-band prefilter, SGP4 every 30 s, local-minimum detection, golden-section refinement of the time of closest approach (`src/earth/conjunction/screen.ts`). Results go to `data/conjunctions.json`; the app lists them in the left panel, clicking one jumps the time slider to the closest approach and marks both objects in red.
+
+Limits, stated plainly: this is screening on mean elements. Element-set error is km-level, so a 3 km miss here can be 0 or 15 km in reality; treat results as candidates, not collision probabilities (no covariance is available from public GP data). Tested on synthetic fixtures only. A synthetic 30 x 12000 catalogue took 56 s on a 4-core VM, so the cache job's runtime is dominated by this step; the real catalogue run time is unknown until the first scheduled run.
+
+**Validation against SOCRATES: not done.** CelesTrak was unreachable from the build session. `scripts/compare-socrates.mjs <socrates.csv> <conjunctions.json>` does the comparison (TCA and range differences for matched pairs) once you download a SOCRATES CSV. Please run it after the first cache job and add the result to the table below.
+
+| Date | Matched pairs | Median TCA diff | Median range diff | Notes |
+|---|---|---|---|---|
+| _not yet measured_ | | | | |
+
 ## Southern Africa view and flight coverage
 The camera starts centred over Sebokeng (button: Reset view). Flights are requested for one box only (lat -36 to -15, lon 10 to 40, dashed outline); nothing outside it is shown. OpenSky is crowd-sourced ADS-B, so there is no data where no volunteer receiver hears an aircraft (oceans, parts of the interior, low-flying aircraft). The "Flight coverage gaps" overlay shades 2-degree cells where no aircraft has been reported yet this session. It cannot distinguish empty sky from missing coverage; it only shows where we have no evidence. Cells clear as aircraft appear, so leave the layer on for a while for a fuller picture.
 

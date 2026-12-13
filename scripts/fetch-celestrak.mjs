@@ -14,6 +14,9 @@ const GROUPS = [
   { id: 'stations', queries: ['GROUP=stations'] },
   { id: 'starlink', queries: ['GROUP=starlink'] },
   { id: 'weather', queries: ['GROUP=weather'] },
+  { id: 'active', queries: ['GROUP=active'] },
+  // Debris catalogues (names per CelesTrak's supplemental/debris lists; unverified from this build environment).
+  { id: 'debris', queries: ['GROUP=cosmos-1408-debris', 'GROUP=fengyun-1c-debris', 'GROUP=iridium-33-debris', 'GROUP=cosmos-2251-debris'] },
   { id: 'sa', queries: ['ZACUBE', 'SUMBANDILA', 'MDASAT', 'NSIGHT', 'TSHEPISO', 'SUNSAT'].map((n) => `NAME=${n}`) },
 ]
 const FIELDS = ['name', 'norad', 'epoch', 'mm', 'ecc', 'inc', 'raan', 'argp', 'ma', 'bstar', 'mmdot', 'mmddot', 'setno', 'rev']

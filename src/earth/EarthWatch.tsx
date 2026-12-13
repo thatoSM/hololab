@@ -3,11 +3,12 @@ import { Canvas } from '@react-three/fiber'
 import { Html, OrbitControls, Stars } from '@react-three/drei'
 import * as THREE from 'three'
 import { Globe } from './scene/Globe'
-import { CoverageLayer, FlightLayer, OrbitPath, QuakeLayer, SatLayer } from './scene/layers'
+import { ConjunctionLayer, CoverageLayer, FlightLayer, OrbitPath, QuakeLayer, SatLayer } from './scene/layers'
+import { objectRecord } from './conjunction/data'
 import { accumulateCoverage, gapCells } from './data/coverage'
-import { AccuracyCheck, HealthBar, LayerPanel, ObjectHud, TimeBar, type CheckResult, type Chip, type Hud, type LayerRow } from './ui/panels'
+import { ConjunctionPanel, AccuracyCheck, HealthBar, LayerPanel, ObjectHud, TimeBar, type CheckResult, type Chip, type Hud, type LayerRow } from './ui/panels'
 import { fetchIssLive, positionErrorKm } from './accuracy'
-import { useFlights, useNow, useQuakes, useSatGroup } from './hooks'
+import { useConjunctions, useFlights, useNow, useQuakes, useSatGroup } from './hooks'
 import { latLonToScene, OBSERVER } from './geo'
 import { sunDirection } from './sun'
 import { SAT_GROUPS, gpStale } from './data/celestrak'
@@ -39,15 +40,17 @@ export function EarthWatch() {
     const c = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection
     return Boolean(c?.saveData) || c?.effectiveType === '2g' || c?.effectiveType === 'slow-2g'
   })
-  const [on, setOn] = useState<Record<string, boolean>>({ stations: true, starlink: false, weather: false, sa: false, flights: true, quakes: true })
+  const [on, setOn] = useState<Record<string, boolean>>({ stations: true, starlink: false, weather: false, sa: false, flights: true, quakes: true, conj: true })
   const [sel, setSel] = useState<Sel>(null)
   const [showGaps, setShowGaps] = useState(true)
+  const [conjSel, setConjSel] = useState<number | null>(null)
   const controls = useRef<ElementRef<typeof OrbitControls>>(null)
   const seen = useRef(new Set<string>())
   const [gaps, setGaps] = useState(() => gapCells(seen.current))
   const [check, setCheck] = useState<{ result: CheckResult | null; busy: boolean; message: string | null }>({ result: null, busy: false, message: null })
 
   const quakes = useQuakes(on.quakes, lowData)
+  const conj = useConjunctions(on.conj)
   const flights = useFlights(on.flights, lowData)
   const gp = {
     stations: useSatGroup('stations', on.stations, lowData),
@@ -87,6 +90,16 @@ export function EarthWatch() {
   }
 
   const quakeList = useMemo(() => (offsetMin < 0 ? quakes.data.filter((q) => q.timeMs <= simNow) : quakes.data), [quakes.data, offsetMin, simNow])
+  const conjPair = useMemo(() => {
+    const e = conjSel != null ? conj.data?.events[conjSel] : null
+    if (!e || !conj.data) return null
+    const ra = objectRecord(e.a, conj.data.fields)
+    const rb = objectRecord(e.b, conj.data.fields)
+    const a = ra && buildSat(ra)
+    const b = rb && buildSat(rb)
+    return a && b ? { a, b } : null
+  }, [conjSel, conj.data])
+
   const sunDir = useMemo(() => sunDirection(new Date(Math.floor(simNow / 5000) * 5000)), [simNow])
   const selSat = useMemo(() => {
     if (sel?.kind !== 'sat') return null
@@ -108,6 +121,7 @@ export function EarthWatch() {
       } satisfies LayerRow
     }),
     { id: 'flights', label: 'Flights (OpenSky)', color: '#ffb000', on: on.flights, status: flights.status, updatedAt: flights.fetchedAt, count: flights.data.length, error: flights.error, stale: flightsStale },
+    { id: 'conj', label: 'Close approaches (24 h)', color: '#ff2d2d', on: on.conj, status: conj.status, updatedAt: conj.data ? Date.parse(conj.data.generatedAt) : null, count: conj.data?.events.length ?? 0, error: conj.error, stale: conj.data ? now - Date.parse(conj.data.generatedAt) > 12 * 3600_000 : false },
     { id: 'quakes', label: 'Earthquakes (USGS)', color: '#ff3b5c', on: on.quakes, status: quakes.status, updatedAt: quakes.fetchedAt, count: quakes.data.length, error: quakes.error, stale: quakesStale },
   ]
 
@@ -210,6 +224,7 @@ export function EarthWatch() {
         {on.flights && offsetMin === 0 && <FlightLayer flights={flights.data} feedStale={flightsStale} getTime={getTime} selected={sel?.kind === 'flight' ? sel.i : null} onPick={(i) => setSel({ kind: 'flight', i })} />}
         {on.quakes && <QuakeLayer quakes={quakeList} feedStale={quakesStale} selected={sel?.kind === 'quake' ? sel.i : null} onPick={(i) => setSel({ kind: 'quake', i })} />}
         {on.flights && showGaps && flights.fetchedAt != null && <CoverageLayer gaps={gaps} bbox={SA_BBOX} />}
+        {on.conj && conjPair && <ConjunctionLayer a={conjPair.a} b={conjPair.b} getTime={getTime} />}
         {selSat && <OrbitPath sat={selSat} atMs={simNow} />}
         <OrbitControls ref={controls} enablePan={false} minDistance={1.12} maxDistance={12} rotateSpeed={0.5} zoomSpeed={0.7} />
       </Canvas>
@@ -239,6 +254,18 @@ export function EarthWatch() {
         >
           RESET VIEW · SOUTHERN AFRICA
         </button>
+        {on.conj && (
+          <ConjunctionPanel
+            file={conj.data}
+            selected={conjSel}
+            now={now}
+            onSelect={(i) => {
+              setConjSel(i)
+              const e = conj.data?.events[i]
+              if (e) setOffsetMin(Math.max(-1440, Math.min(1440, Math.round((e.tcaMs - Date.now()) / 60_000))))
+            }}
+          />
+        )}
         <AccuracyCheck onRun={runCheck} result={check.result} busy={check.busy} message={check.message} />
       </LayerPanel>
       <ObjectHud info={info} now={now} onClose={() => setSel(null)} />

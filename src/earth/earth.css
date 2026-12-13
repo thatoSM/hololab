@@ -37,3 +37,6 @@
 .hud.ew-bottom { left: 340px; transform: none; max-width: calc(100vw - 352px); overflow: hidden; }
 @media (max-width: 1100px) { .hud.ew-bottom { max-width: calc(100vw - 352px); flex-wrap: wrap; white-space: normal; } .ew-bottom .slider { width: 220px; } }
 .btn.reset { margin-top: 10px; font-size: 11px; width: 100%; }
+.conj { list-style: none; padding: 0; margin: 6px 0; display: grid; gap: 4px; }
+.conj button { width: 100%; text-align: left; background: transparent; color: var(--neon); border: 1px solid rgba(255,45,45,.5); padding: 4px 6px; font: inherit; font-size: 11px; cursor: pointer; display: grid; }
+.conj button.active, .conj button:hover { background: rgba(255,45,45,.15); } .conj button:disabled { opacity: .4; cursor: default; } .conj small { opacity: .75; }
