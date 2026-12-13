@@ -26,6 +26,16 @@ npm run lint && npm run typecheck && npm test && npm run build
 
 Notes on what was *not* verified: the session that built this could not reach celestrak.org or opensky-network.org, so the response shapes were coded from their documentation and tested on hand-made fixtures, not live data. The South African satellite group uses CelesTrak name searches (ZACUBE, SUMBANDILA, MDASAT, NSIGHT, TSHEPISO, SUNSAT) that are unconfirmed; check the first cache run for what it returns. Error estimates shown in the HUD are rule-of-thumb models labelled as such, until the accuracy check below records measurements.
 
+## Performance
+Satellite positions for each group are computed by SGP4 in a Web Worker (`src/earth/sat/worker.ts`) and drawn as one point-sprite draw call per group (a single draw call, not an InstancedMesh; sprites are cheaper than instanced quads for dots this small). The main thread only copies a Float32Array.
+
+Measured: `node scripts/bench-propagate.mjs 8000` (synthetic Starlink-like orbits, 4-core cloud VM, Node 22.23) took a median **4.5 ms** and a worst of 7.0 ms per tick for 8000 satellites, i.e. about 0.5% of a 60 fps frame budget even if it ran on the main thread. **Not measured:** actual frame rate on a GTX 1660 SUPER (no GPU in the build environment). Please check the 60 fps target with all Starlinks on your machine and report back.
+
+Low-data mode (toggle in the layer panel; switches on automatically when the browser reports Save-Data or a 2G connection): Starlink disabled, flight polling 10 min, quakes 15 min, element refresh 60 min, pixel ratio 1, slower redraw.
+
+## Time slider
+Bottom bar, -24 h to +24 h. Satellites, the terminator and passes follow it. Flights are live-only and hidden while shifted; quakes in the past are filtered to those that had already happened. The estimated error in the HUD grows with distance from the element-set epoch.
+
 ## Accuracy log
 Run `NODE_USE_ENV_PROXY=1 node scripts/accuracy-check.mjs` (the env var only matters behind a proxy). The app also has a "Compare ISS to live" button in the layer panel.
 

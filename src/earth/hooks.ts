@@ -1,8 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { fetchQuakes, type Quake } from './data/usgs'
 import { fetchFlights, MIN_POLL_MS, LOW_DATA_POLL_MS, type Flight } from './data/opensky'
-import { fetchGpGroup } from './data/celestrak'
-import { buildSat, type Sat } from './sat/propagate'
+import { fetchGpGroup, type GpRecord } from './data/celestrak'
 
 export type Status = 'off' | 'loading' | 'ok' | 'error'
 
@@ -67,8 +66,8 @@ function usePoll<T>(enabled: boolean, everyMs: number, empty: T, load: (signal: 
 }
 
 const EMPTY_QUAKES: Quake[] = []
-export function useQuakes(enabled: boolean) {
-  return usePoll(enabled, 5 * 60_000, EMPTY_QUAKES, async (signal) => ({ data: (await fetchQuakes(signal)).quakes }))
+export function useQuakes(enabled: boolean, lowData = false) {
+  return usePoll(enabled, lowData ? 15 * 60_000 : 5 * 60_000, EMPTY_QUAKES, async (signal) => ({ data: (await fetchQuakes(signal)).quakes }))
 }
 
 const EMPTY_FLIGHTS: Flight[] = []
@@ -81,14 +80,14 @@ export function useFlights(enabled: boolean, lowData: boolean) {
   return feed
 }
 
-const EMPTY_SATS: Sat[] = []
-export function useSatGroup(id: string, enabled: boolean) {
-  const feed = usePoll(enabled, 30 * 60_000, EMPTY_SATS, async (signal) => {
+const EMPTY_RECORDS: GpRecord[] = []
+/** Element sets for one group. Propagation happens in the worker; the main thread only keeps the records. */
+export function useSatGroup(id: string, enabled: boolean, lowData: boolean) {
+  const feed = usePoll(enabled, lowData ? 60 * 60_000 : 30 * 60_000, EMPTY_RECORDS, async (signal) => {
     const { records, fetchedAt } = await fetchGpGroup(id, signal)
-    const sats = records.map(buildSat).filter((s): s is Sat => s !== null)
-    return { data: Object.assign(sats, { cacheTime: fetchedAt }) }
+    return { data: Object.assign(records, { cacheTime: fetchedAt }) }
   })
   // The age that matters is when the cache job fetched from CelesTrak, not when we read it.
-  const cacheTime = useMemo(() => (feed.data as Sat[] & { cacheTime?: number }).cacheTime ?? null, [feed.data])
+  const cacheTime = useMemo(() => (feed.data as GpRecord[] & { cacheTime?: number }).cacheTime ?? null, [feed.data])
   return { ...feed, cacheTime }
 }

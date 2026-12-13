@@ -21,6 +21,13 @@ export function buildSat(r: GpRecord): Sat | null {
   }
 }
 
+/** Cheapest path (no geodetic conversion): ECEF km for bulk rendering. `gmst` is gstime(date), shared across satellites. */
+export function ecefAt(sat: Sat, date: Date, gmst: number): { x: number; y: number; z: number } | null {
+  const pv = propagate(sat.satrec, date)
+  if (!pv) return null
+  return eciToEcf(pv.position, gmst)
+}
+
 export interface SatState {
   /** ECEF km. */
   x: number

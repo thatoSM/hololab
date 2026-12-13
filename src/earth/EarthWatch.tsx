@@ -1,4 +1,4 @@
-import { Suspense, useCallback, useEffect, useMemo, useState } from 'react'
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Canvas } from '@react-three/fiber'
 import { Html, OrbitControls, Stars } from '@react-three/drei'
 import * as THREE from 'three'
@@ -13,7 +13,7 @@ import { SAT_GROUPS, gpStale } from './data/celestrak'
 import { deadReckon, flightFreshness } from './data/opensky'
 import { quakeFreshness } from './data/usgs'
 import { formatAge, ageMs } from './freshness'
-import { satFreshness, stateAt } from './sat/propagate'
+import { buildSat, satFreshness, stateAt } from './sat/propagate'
 import { PassInfo } from './ui/PassInfo'
 import './earth.css'
 
@@ -25,18 +25,30 @@ const startCam = new THREE.Vector3(...home).multiplyScalar(3.4)
 
 export function EarthWatch() {
   const now = useNow(1000)
-  const getTime = useCallback(() => Date.now(), [])
+  // Time shift (minutes, -1440..+1440). The ref lets render loops read it without re-rendering.
+  const [offsetMin, setOffsetMinState] = useState(0)
+  const offsetRef = useRef(0)
+  const setOffsetMin = (m: number) => {
+    offsetRef.current = m
+    setOffsetMinState(m)
+  }
+  const getTime = useCallback(() => Date.now() + offsetRef.current * 60_000, [])
+  const simNow = now + offsetMin * 60_000
+  const [lowData, setLowData] = useState(() => {
+    const c = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection
+    return Boolean(c?.saveData) || c?.effectiveType === '2g' || c?.effectiveType === 'slow-2g'
+  })
   const [on, setOn] = useState<Record<string, boolean>>({ stations: true, starlink: false, weather: false, sa: false, flights: true, quakes: true })
   const [sel, setSel] = useState<Sel>(null)
   const [check, setCheck] = useState<{ result: CheckResult | null; busy: boolean; message: string | null }>({ result: null, busy: false, message: null })
 
-  const quakes = useQuakes(on.quakes)
-  const flights = useFlights(on.flights, false)
+  const quakes = useQuakes(on.quakes, lowData)
+  const flights = useFlights(on.flights, lowData)
   const gp = {
-    stations: useSatGroup('stations', on.stations),
-    starlink: useSatGroup('starlink', on.starlink),
-    weather: useSatGroup('weather', on.weather),
-    sa: useSatGroup('sa', on.sa),
+    stations: useSatGroup('stations', on.stations, lowData),
+    starlink: useSatGroup('starlink', on.starlink && !lowData, lowData),
+    weather: useSatGroup('weather', on.weather, lowData),
+    sa: useSatGroup('sa', on.sa, lowData),
   }
 
   useEffect(() => {
@@ -46,7 +58,8 @@ export function EarthWatch() {
   }, [])
 
   const runCheck = async () => {
-    const iss = gp.stations.data.find((s) => s.norad === 25544)
+    const rec = gp.stations.data.find((s) => s.norad === 25544)
+    const iss = rec ? buildSat(rec) : null
     if (!iss) {
       setCheck({ result: null, busy: false, message: 'Turn on "ISS & stations" and wait for its data first.' })
       return
@@ -63,7 +76,14 @@ export function EarthWatch() {
     }
   }
 
-  const sunDir = useMemo(() => sunDirection(new Date(Math.floor(now / 5000) * 5000)), [now])
+  const quakeList = useMemo(() => (offsetMin < 0 ? quakes.data.filter((q) => q.timeMs <= simNow) : quakes.data), [quakes.data, offsetMin, simNow])
+  const sunDir = useMemo(() => sunDirection(new Date(Math.floor(simNow / 5000) * 5000)), [simNow])
+  const selSat = useMemo(() => {
+    if (sel?.kind !== 'sat') return null
+    const rec = gp[sel.gid as keyof typeof gp].data[sel.i]
+    return rec ? buildSat(rec) : null
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sel, gp.stations.data, gp.starlink.data, gp.weather.data, gp.sa.data])
 
   const quakesStale = quakeFreshness(quakes.fetchedAt, now).stale
   const flightsStale = flights.fetchedAt == null || now - flights.fetchedAt > 10 * 60_000
@@ -94,12 +114,11 @@ export function EarthWatch() {
 
   const info: Hud | null = useMemo(() => {
     if (!sel) return null
-    const d = new Date(now)
     if (sel.kind === 'sat') {
-      const sat = gp[sel.gid as keyof typeof gp].data[sel.i]
+      const sat = selSat
       if (!sat) return null
-      const s = stateAt(sat, d)
-      const fresh = satFreshness(sat, now)
+      const s = stateAt(sat, new Date(simNow))
+      const fresh = satFreshness(sat, simNow)
       return {
         kind: `SATELLITE · ${SAT_GROUPS.find((g) => g.id === sel.gid)?.label ?? ''}`,
         title: sat.name,
@@ -136,7 +155,7 @@ export function EarthWatch() {
         ],
       } satisfies Hud
     }
-    const q = quakes.data[sel.i]
+    const q = quakeList[sel.i]
     if (!q) return null
     return {
       kind: 'EARTHQUAKE · USGS',
@@ -151,14 +170,11 @@ export function EarthWatch() {
       ],
       extra: q.url ? <a className="hint" href={q.url} target="_blank" rel="noreferrer">USGS event page ↗</a> : undefined,
     } satisfies Hud
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [sel, now, quakes.data, flights.data, gp.stations.data, gp.starlink.data, gp.weather.data, gp.sa.data])
-
-  const selSat = sel?.kind === 'sat' ? gp[sel.gid as keyof typeof gp].data[sel.i] : null
+  }, [sel, now, simNow, selSat, quakeList, quakes.fetchedAt, flights.data])
 
   return (
     <div className="earth">
-      <Canvas camera={{ position: startCam.toArray(), fov: 40, near: 0.01, far: 200 }} dpr={[1, 2]} onPointerMissed={() => setSel(null)}>
+      <Canvas camera={{ position: startCam.toArray(), fov: 40, near: 0.01, far: 200 }} dpr={lowData ? [1, 1] : [1, 2]} onPointerMissed={() => setSel(null)}>
         <color attach="background" args={['#02060d']} />
         <Stars radius={90} depth={40} count={2500} factor={3} fade />
         <Suspense fallback={null}>
@@ -171,7 +187,8 @@ export function EarthWatch() {
           on[g.id] ? (
             <SatLayer
               key={g.id}
-              sats={gp[g.id as keyof typeof gp].data}
+              records={gp[g.id as keyof typeof gp].data}
+              lowData={lowData}
               color={g.color}
               cacheStale={gpStale(gp[g.id as keyof typeof gp].cacheTime, now)}
               getTime={getTime}
@@ -180,17 +197,26 @@ export function EarthWatch() {
             />
           ) : null,
         )}
-        {on.flights && <FlightLayer flights={flights.data} feedStale={flightsStale} getTime={getTime} selected={sel?.kind === 'flight' ? sel.i : null} onPick={(i) => setSel({ kind: 'flight', i })} />}
-        {on.quakes && <QuakeLayer quakes={quakes.data} feedStale={quakesStale} selected={sel?.kind === 'quake' ? sel.i : null} onPick={(i) => setSel({ kind: 'quake', i })} />}
-        {selSat && <OrbitPath sat={selSat} atMs={now} />}
+        {on.flights && offsetMin === 0 && <FlightLayer flights={flights.data} feedStale={flightsStale} getTime={getTime} selected={sel?.kind === 'flight' ? sel.i : null} onPick={(i) => setSel({ kind: 'flight', i })} />}
+        {on.quakes && <QuakeLayer quakes={quakeList} feedStale={quakesStale} selected={sel?.kind === 'quake' ? sel.i : null} onPick={(i) => setSel({ kind: 'quake', i })} />}
+        {selSat && <OrbitPath sat={selSat} atMs={simNow} />}
         <OrbitControls enablePan={false} minDistance={1.12} maxDistance={12} rotateSpeed={0.5} zoomSpeed={0.7} />
       </Canvas>
       <HealthBar chips={chips} />
-      <LayerPanel rows={rows} onToggle={(id) => setOn((o) => ({ ...o, [id]: !o[id] }))} now={now}>
+      <LayerPanel
+        rows={rows}
+        onToggle={(id) => !(lowData && id === 'starlink') && setOn((o) => ({ ...o, [id]: !o[id] }))}
+        now={now}
+        lowData={lowData}
+        onLowData={() => {
+          setLowData((v) => !v)
+          setOn((o) => ({ ...o, starlink: false }))
+        }}
+      >
         <AccuracyCheck onRun={runCheck} result={check.result} busy={check.busy} message={check.message} />
       </LayerPanel>
       <ObjectHud info={info} now={now} onClose={() => setSel(null)} />
-      <TimeBar now={now} />
+      <TimeBar simNow={simNow} offsetMin={offsetMin} onOffset={setOffsetMin} />
     </div>
   )
 }

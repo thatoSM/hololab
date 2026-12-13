@@ -16,10 +16,15 @@ export interface LayerRow {
   stale: boolean
 }
 
-export function LayerPanel({ rows, onToggle, now, children }: { rows: LayerRow[]; onToggle: (id: string) => void; now: number; children?: ReactNode }) {
+export function LayerPanel({ rows, onToggle, now, lowData, onLowData, children }: { rows: LayerRow[]; onToggle: (id: string) => void; now: number; lowData: boolean; onLowData: () => void; children?: ReactNode }) {
   return (
     <aside className="hud ew-left">
       <h3>LAYERS</h3>
+      <label className="layer on lowdata">
+        <input type="checkbox" checked={lowData} onChange={onLowData} />
+        <span className="lname">Low-data mode</span>
+        <span className="lmeta">Slower polling, no Starlink, lower resolution</span>
+      </label>
       {rows.map((r) => (
         <label key={r.id} className={`layer ${r.on ? 'on' : ''}`}>
           <input type="checkbox" checked={r.on} onChange={() => onToggle(r.id)} />
@@ -111,15 +116,29 @@ export function HealthBar({ chips }: { chips: Chip[] }) {
   )
 }
 
-export function TimeBar({ now, children }: { now: number; children?: ReactNode }) {
-  const d = new Date(now)
+export const MAX_OFFSET_MIN = 24 * 60
+
+export function TimeBar({ simNow, offsetMin, onOffset }: { simNow: number; offsetMin: number; onOffset: (min: number) => void }) {
+  const d = new Date(simNow)
   const sast = new Intl.DateTimeFormat('en-ZA', { timeZone: 'Africa/Johannesburg', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false }).format(d)
+  const live = offsetMin === 0
+  const label = live ? 'LIVE' : `${offsetMin > 0 ? '+' : '−'}${Math.floor(Math.abs(offsetMin) / 60)}h ${String(Math.abs(offsetMin) % 60).padStart(2, '0')}m`
   return (
     <footer className="hud ew-bottom">
-      <span className="live">● LIVE</span>
+      <button className={`btn live ${live ? 'on' : ''}`} onClick={() => onOffset(0)} title="Back to live">● {label}</button>
+      <input
+        className="slider"
+        type="range"
+        min={-MAX_OFFSET_MIN}
+        max={MAX_OFFSET_MIN}
+        step={1}
+        value={offsetMin}
+        onChange={(e) => onOffset(Number(e.target.value))}
+        aria-label="Time offset, minus 24 hours to plus 24 hours"
+      />
       <span>UTC {d.toISOString().slice(11, 19)}</span>
       <span>SAST {sast}</span>
-      {children}
+      {!live && <span className="warn">Flights hidden (live-only)</span>}
     </footer>
   )
 }
