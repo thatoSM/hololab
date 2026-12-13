@@ -1,0 +1,125 @@
+import type { ReactNode } from 'react'
+import { formatAge, formatKm, type Freshness, ageMs } from '../freshness'
+import type { Status } from '../hooks'
+
+export interface LayerRow {
+  id: string
+  label: string
+  color: string
+  on: boolean
+  status: Status
+  /** Time the data was produced/fetched at. */
+  updatedAt: number | null
+  count: number
+  note?: string
+  error?: string | null
+  stale: boolean
+}
+
+export function LayerPanel({ rows, onToggle, now, children }: { rows: LayerRow[]; onToggle: (id: string) => void; now: number; children?: ReactNode }) {
+  return (
+    <aside className="hud ew-left">
+      <h3>LAYERS</h3>
+      {rows.map((r) => (
+        <label key={r.id} className={`layer ${r.on ? 'on' : ''}`}>
+          <input type="checkbox" checked={r.on} onChange={() => onToggle(r.id)} />
+          <span className="dot" style={{ background: r.stale && r.on ? '#5a6670' : r.color }} />
+          <span className="lname">{r.label}</span>
+          <span className="lmeta">
+            {!r.on
+              ? 'off'
+              : r.status === 'loading'
+                ? 'loading…'
+                : r.status === 'error' && r.updatedAt == null
+                  ? 'no data'
+                  : `${r.count} · ${formatAge(ageMs(r.updatedAt, now))}${r.stale ? ' · STALE' : ''}`}
+          </span>
+          {r.on && r.error && <span className="lerr">{r.error}</span>}
+          {r.on && r.note && <span className="lnote">{r.note}</span>}
+        </label>
+      ))}
+      {children}
+    </aside>
+  )
+}
+
+export interface Hud {
+  kind: string
+  title: string
+  rows: [string, string][]
+  fresh: Freshness
+  extra?: ReactNode
+}
+
+export function ObjectHud({ info, now, onClose }: { info: Hud | null; now: number; onClose: () => void }) {
+  if (!info) {
+    return (
+      <aside className="hud ew-right">
+        <h3>OBJECT</h3>
+        <p className="hint">Click a satellite, aircraft or quake. Drag to rotate, scroll to zoom, Esc to clear.</p>
+      </aside>
+    )
+  }
+  const age = ageMs(info.fresh.dataTime, now)
+  return (
+    <aside className="hud ew-right">
+      <h3>
+        {info.title}
+        <button className="x" onClick={onClose} aria-label="Close">×</button>
+      </h3>
+      <div className="kind">{info.kind}</div>
+      <dl>
+        {info.rows.map(([k, v]) => (
+          <div key={k}>
+            <dt>{k}</dt>
+            <dd>{v}</dd>
+          </div>
+        ))}
+      </dl>
+      <div className={`acc ${info.fresh.stale ? 'stale' : ''}`}>
+        <div>
+          DATA AGE <b>{formatAge(age)}</b>
+          {info.fresh.stale && <b className="warn"> · STALE</b>}
+        </div>
+        <div>
+          EST. ERROR <b>± {formatKm(info.fresh.estErrorKm)}</b>
+        </div>
+        <div className="hint">{info.fresh.errorBasis}</div>
+        <div className="hint">Source: {info.fresh.source}</div>
+      </div>
+      {info.extra}
+    </aside>
+  )
+}
+
+export interface Chip {
+  label: string
+  state: 'ok' | 'stale' | 'error' | 'off' | 'loading'
+  detail: string
+}
+
+export function HealthBar({ chips }: { chips: Chip[] }) {
+  return (
+    <header className="ew-top">
+      <span className="brand">EARTH WATCH</span>
+      {chips.map((c) => (
+        <span key={c.label} className={`chip ${c.state}`} title={c.detail}>
+          <i /> {c.label} <small>{c.detail}</small>
+        </span>
+      ))}
+    </header>
+  )
+}
+
+export function TimeBar({ now, children }: { now: number; children?: ReactNode }) {
+  const d = new Date(now)
+  const sast = new Intl.DateTimeFormat('en-ZA', { timeZone: 'Africa/Johannesburg', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false }).format(d)
+  return (
+    <footer className="hud ew-bottom">
+      <span className="live">● LIVE</span>
+      <span>UTC {d.toISOString().slice(11, 19)}</span>
+      <span>SAST {sast}</span>
+      {children}
+    </footer>
+  )
+}
