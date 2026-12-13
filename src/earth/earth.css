@@ -25,3 +25,4 @@
 .pin { display: flex; align-items: center; gap: 5px; font-size: 10px; color: #fff; white-space: nowrap; transform: translate(0, -12px); text-shadow: 0 0 6px #000; }
 .pin i { width: 7px; height: 7px; border: 1px solid #fff; border-radius: 50%; display: inline-block; }
 @media (max-width: 800px) { .ew-left { width: 190px; } .ew-right { top: auto; bottom: 56px; width: calc(100% - 24px); max-height: 38%; } }
+.acccheck { margin-top: 12px; border-top: 1px solid rgba(0,229,255,.3); padding-top: 8px; } .acccheck .btn { font-size: 11px; margin: 4px 0; } .acccheck b { color: #fff; }

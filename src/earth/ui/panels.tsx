@@ -123,3 +123,24 @@ export function TimeBar({ now, children }: { now: number; children?: ReactNode }
     </footer>
   )
 }
+
+export interface CheckResult {
+  at: number
+  errKm: number
+  tleAgeH: number
+}
+
+export function AccuracyCheck({ onRun, result, busy, message }: { onRun: () => void; result: CheckResult | null; busy: boolean; message: string | null }) {
+  return (
+    <div className="acccheck">
+      <h3>ACCURACY CHECK</h3>
+      <button className="btn" disabled={busy} onClick={onRun}>{busy ? 'CHECKING…' : 'COMPARE ISS TO LIVE'}</button>
+      {message && <div className="hint">{message}</div>}
+      {result && (
+        <div className="hint">
+          Predicted vs live ISS: <b>{result.errKm.toFixed(3)} km</b> (element age {result.tleAgeH.toFixed(1)} h). Live position from api.wheretheiss.at.
+        </div>
+      )}
+    </div>
+  )
+}
