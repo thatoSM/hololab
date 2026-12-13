@@ -195,3 +195,21 @@ export function ConjunctionPanel({ file, selected, onSelect, now }: { file: Conj
     </div>
   )
 }
+
+import type { PassIndex } from '../rf/data'
+
+export function PassImagePanel({ index, now }: { index: PassIndex | null; now: number }) {
+  if (!index) return null
+  return (
+    <div className="acccheck">
+      <h3>WEATHER IMAGES (OWN RECEIVER)</h3>
+      {index.images.length === 0 && <div className="hint">No images published yet.</div>}
+      {index.images.slice(0, 5).map((im) => (
+        <div key={im.file} className="hint">
+          {im.name} · {tf.format(im.aosMs)} SAST · {formatAge(ageMs(im.losMs, now))}
+        </div>
+      ))}
+      <div className="hint">Draped along the ground track without map projection: edges are approximate. Newest five shown; older than 24 h are faded.</div>
+    </div>
+  )
+}

@@ -8,6 +8,8 @@ import { ecefAt, orbitPath, type Sat } from '../sat/propagate'
 import { gstime } from '../sat/satellite'
 import { SatWorkerClient } from '../sat/workerClient'
 import type { GpRecord } from '../data/celestrak'
+import { buildRibbon } from '../rf/ribbon'
+import type { PassImage } from '../rf/data'
 import { CELL_DEG, type Cell } from '../data/coverage'
 import { deadReckon, type Flight } from '../data/opensky'
 import type { Quake } from '../data/usgs'
@@ -155,4 +157,42 @@ export function ConjunctionLayer({ a, b, getTime }: { a: Sat; b: Sat; getTime: (
     })
   }
   return <PointCloud count={2} fill={fill} intervalMs={250} version={[a, b]} />
+}
+
+/** A decoded weather-satellite image draped as a strip along its ground track (approximate, unprojected). */
+export function PassImageLayer({ image, base, dim }: { image: PassImage; base: string; dim: boolean }) {
+  const [tex, setTex] = useState<THREE.Texture | null>(null)
+  useEffect(() => {
+    let alive = true
+    const loader = new THREE.TextureLoader()
+    loader.setCrossOrigin('anonymous')
+    loader.load(`${base}/${image.file}`, (t) => {
+      t.colorSpace = THREE.SRGBColorSpace
+      if (alive) setTex(t)
+    })
+    return () => {
+      alive = false
+    }
+  }, [image.file, base])
+  const geom = useMemo(() => {
+    const r = buildRibbon(image.track, image.swathKm)
+    const uvs = new Float32Array(r.uvs)
+    for (let i = 0; i < uvs.length; i += 2) {
+      if (image.flipU) uvs[i] = 1 - uvs[i]
+      // Image row 0 is the first scan line, which sits at the top of the texture (v = 1 in three.js).
+      uvs[i + 1] = image.flipV ? uvs[i + 1] : 1 - uvs[i + 1]
+    }
+    const g = new THREE.BufferGeometry()
+    g.setAttribute('position', new THREE.BufferAttribute(r.positions, 3))
+    g.setAttribute('uv', new THREE.BufferAttribute(uvs, 2))
+    g.setIndex(r.index)
+    return g
+  }, [image])
+  useEffect(() => () => geom.dispose(), [geom])
+  if (!tex) return null
+  return (
+    <mesh geometry={geom} renderOrder={2}>
+      <meshBasicMaterial map={tex} transparent opacity={dim ? 0.35 : 0.85} side={THREE.DoubleSide} depthWrite={false} />
+    </mesh>
+  )
 }

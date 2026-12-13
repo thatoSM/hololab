@@ -1,0 +1,9 @@
+{
+  "_note": "Candidate Meteor-M LRPT satellites. Transmit status is NOT confirmed. Sources checked 2026-12-13: WMO OSCAR lists Meteor-M N2-4 as operational (record updated 2026-01-23); SatNOGS lists M2-3 and M2-4 as operational with LRPT transmitters, but neither source proves LRPT is on right now. Operators have switched frequency/mode with little notice. Meteor-M N2-2 is reported to have failed and is deliberately omitted. Check recent SatNOGS observations before trusting this list.",
+  "satellites": [
+    { "name": "METEOR-M2 3", "norad": 57166, "lrptFreqMHz": [137.9, 137.1, 137.9125], "verified": false },
+    { "name": "METEOR-M2 4", "norad": 59051, "lrptFreqMHz": [137.9, 137.1, 137.9125], "verified": false }
+  ],
+  "minElevationDeg": 20,
+  "swathKm": 2800
+}
