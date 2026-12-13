@@ -87,7 +87,7 @@ export function expandGpFile(file: GpFile): GpRecord[] {
 
 /** Base URL of the cached GP files. Override with VITE_GP_BASE (e.g. your own mirror). */
 export const GP_BASE: string =
-  import.meta.env.VITE_GP_BASE ?? 'https://raw.githubusercontent.com/thatoSM/hololab/data/gp'
+  (import.meta as { env?: Record<string, string | undefined> }).env?.VITE_GP_BASE ?? 'https://raw.githubusercontent.com/thatoSM/hololab/data/gp'
 
 export async function fetchGpGroup(id: string, signal?: AbortSignal): Promise<{ records: GpRecord[]; fetchedAt: number }> {
   const res = await fetch(`${GP_BASE}/${id}.json`, { signal })

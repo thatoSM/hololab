@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { fetchQuakes, type Quake } from './data/usgs'
 import { fetchFlights, MIN_POLL_MS, LOW_DATA_POLL_MS, type Flight } from './data/opensky'
 import { fetchGpGroup, type GpRecord } from './data/celestrak'
+import { fetchConjunctions, type ConjFile } from './conjunction/data'
 
 export type Status = 'off' | 'loading' | 'ok' | 'error'
 
@@ -90,4 +91,9 @@ export function useSatGroup(id: string, enabled: boolean, lowData: boolean) {
   // The age that matters is when the cache job fetched from CelesTrak, not when we read it.
   const cacheTime = useMemo(() => (feed.data as GpRecord[] & { cacheTime?: number }).cacheTime ?? null, [feed.data])
   return { ...feed, cacheTime }
+}
+
+const NO_CONJ: ConjFile | null = null
+export function useConjunctions(enabled: boolean) {
+  return usePoll<ConjFile | null>(enabled, 30 * 60_000, NO_CONJ, async (signal) => ({ data: await fetchConjunctions(signal) }))
 }
