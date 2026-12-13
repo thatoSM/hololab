@@ -4,7 +4,8 @@ import { Html, OrbitControls, Stars } from '@react-three/drei'
 import * as THREE from 'three'
 import { Globe } from './scene/Globe'
 import { FlightLayer, OrbitPath, QuakeLayer, SatLayer } from './scene/layers'
-import { HealthBar, LayerPanel, ObjectHud, TimeBar, type Chip, type Hud, type LayerRow } from './ui/panels'
+import { AccuracyCheck, HealthBar, LayerPanel, ObjectHud, TimeBar, type CheckResult, type Chip, type Hud, type LayerRow } from './ui/panels'
+import { fetchIssLive, positionErrorKm } from './accuracy'
 import { useFlights, useNow, useQuakes, useSatGroup } from './hooks'
 import { latLonToScene, OBSERVER } from './geo'
 import { sunDirection } from './sun'
@@ -26,6 +27,7 @@ export function EarthWatch() {
   const getTime = useCallback(() => Date.now(), [])
   const [on, setOn] = useState<Record<string, boolean>>({ stations: true, starlink: false, weather: false, sa: false, flights: true, quakes: true })
   const [sel, setSel] = useState<Sel>(null)
+  const [check, setCheck] = useState<{ result: CheckResult | null; busy: boolean; message: string | null }>({ result: null, busy: false, message: null })
 
   const quakes = useQuakes(on.quakes)
   const flights = useFlights(on.flights, false)
@@ -41,6 +43,24 @@ export function EarthWatch() {
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [])
+
+  const runCheck = async () => {
+    const iss = gp.stations.data.find((s) => s.norad === 25544)
+    if (!iss) {
+      setCheck({ result: null, busy: false, message: 'Turn on "ISS & stations" and wait for its data first.' })
+      return
+    }
+    setCheck((c) => ({ ...c, busy: true, message: null }))
+    try {
+      const live = await fetchIssLive()
+      const s = stateAt(iss, new Date(live.timestampMs))
+      if (!s) throw new Error('Propagation failed')
+      const errKm = positionErrorKm({ lat: s.latDeg, lon: s.lonDeg, altKm: s.altKm }, live)
+      setCheck({ busy: false, message: null, result: { at: Date.now(), errKm, tleAgeH: (live.timestampMs - iss.epochMs) / 3600_000 } })
+    } catch (e) {
+      setCheck({ result: null, busy: false, message: (e as Error).message })
+    }
+  }
 
   const sunDir = useMemo(() => sunDirection(new Date(Math.floor(now / 5000) * 5000)), [now])
 
@@ -164,7 +184,9 @@ export function EarthWatch() {
         <OrbitControls enablePan={false} minDistance={1.12} maxDistance={12} rotateSpeed={0.5} zoomSpeed={0.7} />
       </Canvas>
       <HealthBar chips={chips} />
-      <LayerPanel rows={rows} onToggle={(id) => setOn((o) => ({ ...o, [id]: !o[id] }))} now={now} />
+      <LayerPanel rows={rows} onToggle={(id) => setOn((o) => ({ ...o, [id]: !o[id] }))} now={now}>
+        <AccuracyCheck onRun={runCheck} result={check.result} busy={check.busy} message={check.message} />
+      </LayerPanel>
       <ObjectHud info={info} now={now} onClose={() => setSel(null)} />
       <TimeBar now={now} />
     </div>
