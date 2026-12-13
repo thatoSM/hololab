@@ -1,0 +1,624 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HoloLab — 3D Device Inspector Prototype</title>
+<style>
+  :root {
+    --neon: #22d3ee;
+    --neon-soft: #67e8f9;
+    --neon-glow: rgba(34, 211, 238, 0.55);
+    --accent: #c084fc;
+    --warn: #f472b6;
+    --bg: #02060f;
+    --panel-bg: rgba(8, 15, 30, 0.78);
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0; height: 100%; width: 100%;
+    background: radial-gradient(ellipse at center, #061026 0%, #02060f 70%, #000 100%);
+    color: var(--neon);
+    font-family: 'Courier New', 'Consolas', monospace;
+    overflow: hidden;
+    user-select: none;
+    cursor: default;
+  }
+  #scene { position: fixed; inset: 0; z-index: 1; }
+
+  /* Scanline overlay for cinematic feel */
+  #scanlines {
+    position: fixed; inset: 0; z-index: 5; pointer-events: none;
+    background: repeating-linear-gradient(
+      to bottom,
+      rgba(34, 211, 238, 0.02) 0px,
+      rgba(34, 211, 238, 0.02) 1px,
+      transparent 1px,
+      transparent 3px
+    );
+    mix-blend-mode: screen;
+  }
+
+  /* HUD frame corners */
+  .corner-frame {
+    position: fixed; z-index: 10; pointer-events: none;
+    width: 32px; height: 32px;
+    border-color: var(--neon);
+  }
+  .corner-frame.tl { top: 16px; left: 16px; border-top: 2px solid; border-left: 2px solid; }
+  .corner-frame.tr { top: 16px; right: 16px; border-top: 2px solid; border-right: 2px solid; }
+  .corner-frame.bl { bottom: 16px; left: 16px; border-bottom: 2px solid; border-left: 2px solid; }
+  .corner-frame.br { bottom: 16px; right: 16px; border-bottom: 2px solid; border-right: 2px solid; }
+
+  /* Top branding */
+  #brand {
+    position: fixed; top: 24px; left: 60px; z-index: 11;
+    font-size: 11px; letter-spacing: 4px; text-transform: uppercase;
+    text-shadow: 0 0 8px var(--neon-glow);
+  }
+  #brand .big {
+    display: block; font-size: 22px; font-weight: bold; letter-spacing: 6px;
+    color: #fff; text-shadow: 0 0 12px var(--neon), 0 0 24px var(--neon-glow);
+  }
+  #brand .sub { opacity: 0.7; }
+
+  /* Status readout top-right */
+  #status {
+    position: fixed; top: 24px; right: 60px; z-index: 11;
+    font-size: 11px; letter-spacing: 2px; text-align: right;
+    text-shadow: 0 0 6px var(--neon-glow);
+  }
+  #status .row { display: flex; justify-content: flex-end; gap: 12px; margin-bottom: 4px; }
+  #status .label { opacity: 0.6; }
+  #status .val { color: #fff; }
+  .blink { animation: blink 1.4s infinite; }
+  @keyframes blink { 0%, 60% { opacity: 1; } 70%, 100% { opacity: 0.2; } }
+
+  /* Info panel (right side) */
+  #info-panel {
+    position: fixed; top: 50%; right: 32px; transform: translateY(-50%);
+    width: 320px; z-index: 12;
+    background: var(--panel-bg);
+    border: 1px solid var(--neon);
+    backdrop-filter: blur(8px);
+    box-shadow: 0 0 24px var(--neon-glow), inset 0 0 24px rgba(34, 211, 238, 0.08);
+    padding: 18px 20px;
+    color: #e0f7fa;
+    font-size: 13px;
+    line-height: 1.6;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.3s ease;
+    max-height: 70vh;
+    overflow-y: auto;
+  }
+  #info-panel.active { opacity: 1; pointer-events: auto; }
+  #info-panel h3 {
+    margin: 0 0 4px 0;
+    color: #fff; font-size: 16px; letter-spacing: 2px;
+    text-shadow: 0 0 8px var(--neon);
+  }
+  #info-panel .tag {
+    display: inline-block; font-size: 10px; letter-spacing: 2px;
+    padding: 2px 8px; border: 1px solid var(--neon);
+    color: var(--neon); margin-bottom: 12px;
+  }
+  #info-panel p { margin: 8px 0; }
+  #info-panel .spec {
+    border-top: 1px dashed rgba(34, 211, 238, 0.3);
+    margin-top: 12px; padding-top: 10px;
+    font-size: 12px;
+  }
+  #info-panel .spec-row { display: flex; justify-content: space-between; padding: 3px 0; }
+  #info-panel .spec-row .k { opacity: 0.6; }
+  #info-panel .spec-row .v { color: #fff; }
+
+  /* Control bar */
+  #controls {
+    position: fixed; bottom: 32px; left: 50%; transform: translateX(-50%);
+    z-index: 12; display: flex; gap: 12px;
+  }
+  .ctrl-btn {
+    background: var(--panel-bg);
+    border: 1px solid var(--neon);
+    color: var(--neon);
+    padding: 10px 18px;
+    font-family: inherit; font-size: 11px; letter-spacing: 2px;
+    text-transform: uppercase; cursor: pointer;
+    backdrop-filter: blur(8px);
+    transition: all 0.2s ease;
+    text-shadow: 0 0 6px var(--neon-glow);
+  }
+  .ctrl-btn:hover {
+    background: rgba(34, 211, 238, 0.15);
+    box-shadow: 0 0 14px var(--neon-glow);
+    color: #fff;
+  }
+  .ctrl-btn.active {
+    background: rgba(34, 211, 238, 0.25); color: #fff;
+    box-shadow: 0 0 16px var(--neon-glow);
+  }
+
+  /* Bottom-left instruction */
+  #instructions {
+    position: fixed; bottom: 32px; left: 60px; z-index: 11;
+    font-size: 10px; letter-spacing: 2px; opacity: 0.6;
+    text-transform: uppercase;
+  }
+  #instructions div { margin-bottom: 3px; }
+
+  /* Module selector top-center */
+  #module-bar {
+    position: fixed; top: 24px; left: 50%; transform: translateX(-50%);
+    z-index: 11; display: flex; gap: 8px;
+  }
+  .mod-btn {
+    background: transparent;
+    border: 1px solid rgba(34, 211, 238, 0.4);
+    color: var(--neon-soft);
+    padding: 6px 14px;
+    font-family: inherit; font-size: 10px; letter-spacing: 2px;
+    text-transform: uppercase; cursor: pointer;
+    transition: all 0.2s ease;
+  }
+  .mod-btn:hover { border-color: var(--neon); color: #fff; }
+  .mod-btn.active {
+    background: rgba(34, 211, 238, 0.2);
+    border-color: var(--neon); color: #fff;
+    box-shadow: 0 0 10px var(--neon-glow);
+  }
+
+  /* Hover label that follows the mouse */
+  #hover-label {
+    position: fixed; z-index: 13; pointer-events: none;
+    background: var(--panel-bg);
+    border: 1px solid var(--neon);
+    color: #fff;
+    padding: 4px 10px;
+    font-size: 11px; letter-spacing: 1px;
+    text-transform: uppercase;
+    opacity: 0; transform: translate(12px, 12px);
+    transition: opacity 0.15s ease;
+    text-shadow: 0 0 6px var(--neon-glow);
+  }
+  #hover-label.show { opacity: 1; }
+
+  /* Loading overlay */
+  #loader {
+    position: fixed; inset: 0; z-index: 50;
+    background: var(--bg);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    font-size: 12px; letter-spacing: 4px;
+    transition: opacity 0.6s ease;
+  }
+  #loader.hidden { opacity: 0; pointer-events: none; }
+  .loader-ring {
+    width: 60px; height: 60px;
+    border: 2px solid rgba(34, 211, 238, 0.2);
+    border-top-color: var(--neon);
+    border-radius: 50%;
+    animation: spin 1s linear infinite;
+    margin-bottom: 20px;
+    box-shadow: 0 0 20px var(--neon-glow);
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+</style>
+</head>
+<body>
+  <div id="loader">
+    <div class="loader-ring"></div>
+    <div>INITIALIZING HOLOLAB</div>
+  </div>
+
+  <div id="scene"></div>
+  <div id="scanlines"></div>
+
+  <div class="corner-frame tl"></div>
+  <div class="corner-frame tr"></div>
+  <div class="corner-frame bl"></div>
+  <div class="corner-frame br"></div>
+
+  <div id="brand">
+    <span class="big">HOLOLAB</span>
+    <span class="sub">// 3D INSPECTOR · v0.1 PROTOTYPE</span>
+  </div>
+
+  <div id="status">
+    <div class="row"><span class="label">STATUS</span><span class="val blink">● ONLINE</span></div>
+    <div class="row"><span class="label">MODULE</span><span class="val" id="status-module">COMPUTER</span></div>
+    <div class="row"><span class="label">PARTS</span><span class="val" id="status-parts">6 LOADED</span></div>
+  </div>
+
+  <div id="module-bar">
+    <button class="mod-btn active" data-mod="computer">COMPUTER</button>
+    <button class="mod-btn" data-mod="robot">ROBOTICS</button>
+    <button class="mod-btn" data-mod="satellite">SATELLITE</button>
+  </div>
+
+  <div id="info-panel">
+    <h3 id="info-name">SELECT A PART</h3>
+    <span class="tag" id="info-tag">— — —</span>
+    <p id="info-desc">Click any component on the model to view its specifications and function.</p>
+    <div class="spec" id="info-specs"></div>
+  </div>
+
+  <div id="controls">
+    <button class="ctrl-btn" id="btn-explode">⊕ EXPLODE</button>
+    <button class="ctrl-btn" id="btn-reset">⟲ RESET VIEW</button>
+    <button class="ctrl-btn" id="btn-autorotate">↻ AUTO-ROTATE</button>
+  </div>
+
+  <div id="instructions">
+    <div>● DRAG · ROTATE</div>
+    <div>● SCROLL · ZOOM</div>
+    <div>● RIGHT-DRAG · PAN</div>
+    <div>● CLICK PART · INSPECT</div>
+  </div>
+
+  <div id="hover-label"></div>
+
+  <!-- Three.js + OrbitControls -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+
+  <script>
+  // ---------- Scene setup ----------
+  const sceneContainer = document.getElementById('scene');
+  const scene = new THREE.Scene();
+  scene.fog = new THREE.FogExp2(0x02060f, 0.025);
+
+  const camera = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.1, 1000);
+  camera.position.set(8, 6, 10);
+
+  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  renderer.setClearColor(0x000000, 0);
+  sceneContainer.appendChild(renderer.domElement);
+
+  // Star-field backdrop
+  (function makeStars() {
+    const starGeo = new THREE.BufferGeometry();
+    const count = 800;
+    const positions = new Float32Array(count * 3);
+    for (let i = 0; i < count; i++) {
+      positions[i*3]   = (Math.random() - 0.5) * 200;
+      positions[i*3+1] = (Math.random() - 0.5) * 200;
+      positions[i*3+2] = (Math.random() - 0.5) * 200;
+    }
+    starGeo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+    const starMat = new THREE.PointsMaterial({ color: 0x67e8f9, size: 0.08, transparent: true, opacity: 0.6 });
+    scene.add(new THREE.Points(starGeo, starMat));
+  })();
+
+  // Lights
+  scene.add(new THREE.AmbientLight(0x223355, 0.6));
+  const keyLight = new THREE.DirectionalLight(0x88ccff, 0.9);
+  keyLight.position.set(5, 10, 7);
+  scene.add(keyLight);
+  const rimLight = new THREE.PointLight(0xc084fc, 1.2, 30);
+  rimLight.position.set(-6, 3, -6);
+  scene.add(rimLight);
+  const fillLight = new THREE.PointLight(0x22d3ee, 0.8, 30);
+  fillLight.position.set(6, -3, 4);
+  scene.add(fillLight);
+
+  // Grid floor (sci-fi vibe)
+  const grid = new THREE.GridHelper(40, 40, 0x22d3ee, 0x0a2540);
+  grid.position.y = -4;
+  grid.material.opacity = 0.25;
+  grid.material.transparent = true;
+  scene.add(grid);
+
+  // Controls
+  const controls = new THREE.OrbitControls(camera, renderer.domElement);
+  controls.enableDamping = true;
+  controls.dampingFactor = 0.06;
+  controls.minDistance = 4;
+  controls.maxDistance = 30;
+  controls.autoRotate = false;
+  controls.autoRotateSpeed = 1.0;
+
+  // ---------- Module data ----------
+  // Each part: name, geometry, position, color, info
+  const MODULES = {
+    computer: {
+      label: 'COMPUTER · MOTHERBOARD',
+      parts: [
+        { name: 'Motherboard (PCB)', tag: 'BASE',
+          geom: [6, 0.2, 4.5], pos: [0, 0, 0], explode: [0, 0, 0],
+          color: 0x0d4f3c, edge: 0x22d3ee,
+          desc: 'The printed circuit board that connects every component. Layers of copper traces carry electrical signals between the CPU, RAM, GPU, and storage.',
+          specs: [['Material','FR-4 fiberglass'],['Layers','6–12 copper'],['Form factor','ATX']] },
+        { name: 'CPU (Processor)', tag: 'COMPUTE',
+          geom: [1.4, 0.35, 1.4], pos: [-1.4, 0.27, 0], explode: [-1.4, 3.5, 0],
+          color: 0x9ca3af, edge: 0xc084fc,
+          desc: 'The central processing unit. Executes instructions, performs arithmetic, and coordinates every other component. Billions of transistors etched onto silicon.',
+          specs: [['Cores','4–32'],['Clock','3.0–5.5 GHz'],['Transistors','10B+']] },
+        { name: 'CPU Heatsink', tag: 'COOLING',
+          geom: [1.6, 0.9, 1.6], pos: [-1.4, 0.92, 0], explode: [-1.4, 5.5, 0],
+          color: 0xd1d5db, edge: 0x22d3ee,
+          desc: 'Aluminum fins draw heat away from the CPU. A fan or liquid loop carries that heat into the air, preventing thermal shutdown.',
+          specs: [['Material','Aluminum + copper'],['Fans','120mm typical'],['TDP','65–250W']] },
+        { name: 'RAM Stick', tag: 'MEMORY',
+          geom: [0.18, 1.4, 2.6], pos: [1.6, 0.7, -1.2], explode: [4, 0.7, -1.2],
+          color: 0x16a34a, edge: 0x22d3ee, instances: 2, instanceOffset: [0, 0, 0.6],
+          desc: 'Random-Access Memory. Holds programs and data the CPU is actively using. Volatile — contents vanish when power is cut.',
+          specs: [['Type','DDR5'],['Capacity','8–64 GB'],['Speed','4800–7200 MT/s']] },
+        { name: 'GPU (Graphics)', tag: 'RENDER',
+          geom: [2.6, 0.3, 1.2], pos: [0.8, -0.25, 1.5], explode: [0.8, -3.5, 1.5],
+          color: 0x1f2937, edge: 0xf472b6,
+          desc: 'Graphics Processing Unit. Thousands of small cores work in parallel to render images, accelerate AI workloads, and process video.',
+          specs: [['Cores','2,000–16,000'],['VRAM','8–24 GB'],['Power','150–450W']] },
+        { name: 'Capacitor Bank', tag: 'POWER',
+          geom: [0.18, 0.45, 0.18], pos: [-2.4, 0.32, 1.5], explode: [-4, 0.32, 1.5],
+          color: 0x111827, edge: 0xfbbf24, instances: 5, instanceOffset: [0.3, 0, 0],
+          desc: 'Electrolytic capacitors smooth out voltage spikes from the power supply, delivering clean, stable current to sensitive chips.',
+          specs: [['Type','Solid polymer'],['Voltage','6.3–25V'],['Lifespan','10,000+ hrs']] }
+      ]
+    },
+    robot: {
+      label: 'ROBOTICS · ARM ASSEMBLY',
+      parts: [
+        { name: 'Base Mount', tag: 'STRUCTURE',
+          geom: [2.2, 0.4, 2.2, 16], shape: 'cyl', pos: [0, -1.8, 0], explode: [0, -3, 0],
+          color: 0x374151, edge: 0x22d3ee,
+          desc: 'The anchor that bolts the arm to a workbench or factory floor. Cast aluminum, machined flat for stability.',
+          specs: [['Material','Cast aluminum'],['Weight','4.5 kg'],['Bolt pattern','M8 × 4']] },
+        { name: 'Shoulder Servo', tag: 'ACTUATOR',
+          geom: [1.2, 1.2, 1.2, 16], shape: 'cyl', pos: [0, -0.8, 0], explode: [0, -0.8, 4],
+          color: 0xc084fc, edge: 0xc084fc,
+          desc: 'A high-torque servo motor that rotates the arm horizontally. Encoder feedback tells the controller exactly where the arm is pointing.',
+          specs: [['Torque','40 Nm'],['Encoder','17-bit'],['Range','±180°']] },
+        { name: 'Upper Arm', tag: 'LINK',
+          geom: [0.5, 2.4, 0.5], pos: [0, 0.6, 0], explode: [0, 3, 0],
+          color: 0x9ca3af, edge: 0x22d3ee,
+          desc: 'The first rigid link. Hollow aluminum tube carries wiring through the arm while staying lightweight.',
+          specs: [['Length','24 cm'],['Material','6061-T6 alum'],['Payload','5 kg']] },
+        { name: 'Elbow Joint', tag: 'ACTUATOR',
+          geom: [0.9, 0.9, 0.9, 16], shape: 'cyl', pos: [0, 2, 0], explode: [3, 2, 0],
+          color: 0xc084fc, edge: 0xc084fc,
+          desc: 'Mid-arm servo enabling vertical reach. Harmonic drive gearing gives smooth, backlash-free motion.',
+          specs: [['Gearing','Harmonic'],['Ratio','100:1'],['Range','±150°']] },
+        { name: 'Forearm', tag: 'LINK',
+          geom: [0.4, 2, 0.4], pos: [0, 3.2, 0], explode: [0, 6, 0],
+          color: 0x9ca3af, edge: 0x22d3ee,
+          desc: 'Second rigid segment. Often slightly thinner than the upper arm to reduce inertia at the end-effector.',
+          specs: [['Length','20 cm'],['Weight','0.8 kg'],['Reach','45 cm']] },
+        { name: 'Gripper', tag: 'END-EFFECTOR',
+          geom: [1.4, 0.6, 0.4], pos: [0, 4.4, 0], explode: [0, 7.5, 0],
+          color: 0xf472b6, edge: 0xf472b6,
+          desc: 'Two-finger parallel gripper with force feedback. Senses how hard it is squeezing — essential for picking up fragile objects.',
+          specs: [['Stroke','60 mm'],['Force','5–80 N'],['Sensors','Strain gauge']] }
+      ]
+    },
+    satellite: {
+      label: 'SATELLITE · COMMS PLATFORM',
+      parts: [
+        { name: 'Main Bus', tag: 'STRUCTURE',
+          geom: [2, 2, 2], pos: [0, 0, 0], explode: [0, 0, 0],
+          color: 0xfbbf24, edge: 0x22d3ee,
+          desc: 'The central body holding the avionics, fuel, and batteries. Wrapped in gold-colored thermal blankets to reflect solar heat.',
+          specs: [['Mass','120 kg'],['Volume','8 m³'],['Thermal','MLI blanket']] },
+        { name: 'Solar Panel L', tag: 'POWER',
+          geom: [3.6, 0.08, 1.6], pos: [-2.9, 0, 0], explode: [-6, 0, 0],
+          color: 0x1e3a8a, edge: 0x67e8f9,
+          desc: 'Photovoltaic array converting sunlight into electricity. Articulated to track the sun as the satellite orbits.',
+          specs: [['Cells','Triple-junction GaAs'],['Efficiency','30%'],['Output','1.2 kW']] },
+        { name: 'Solar Panel R', tag: 'POWER',
+          geom: [3.6, 0.08, 1.6], pos: [2.9, 0, 0], explode: [6, 0, 0],
+          color: 0x1e3a8a, edge: 0x67e8f9,
+          desc: 'Mirror of the left panel. Two-panel symmetry balances solar pressure and simplifies attitude control.',
+          specs: [['Cells','Triple-junction GaAs'],['Efficiency','30%'],['Output','1.2 kW']] },
+        { name: 'Comms Dish', tag: 'ANTENNA',
+          geom: [1.0, 0.3, 1.0, 24], shape: 'cone', pos: [0, 1.6, 0], explode: [0, 4.5, 0],
+          color: 0xe5e7eb, edge: 0xf472b6,
+          desc: 'Parabolic high-gain antenna for downlinking data to ground stations. Pointed by reaction wheels that spin the whole satellite.',
+          specs: [['Band','Ka / Ku'],['Gain','40 dBi'],['Data rate','1 Gbps']] },
+        { name: 'Thruster', tag: 'PROPULSION',
+          geom: [0.35, 0.6, 0.35, 16], shape: 'cyl', pos: [0, -1.4, 0], explode: [0, -4, 0],
+          color: 0x6b7280, edge: 0xfbbf24,
+          desc: 'Ion thruster for orbital adjustments. Accelerates xenon ions with electric fields — tiny thrust, but incredibly fuel-efficient.',
+          specs: [['Type','Hall-effect'],['Thrust','80 mN'],['Isp','1,600 s']] },
+        { name: 'Star Tracker', tag: 'NAVIGATION',
+          geom: [0.5, 0.5, 0.8], pos: [0.8, 0.8, 1], explode: [3, 0.8, 3],
+          color: 0x0f172a, edge: 0xc084fc,
+          desc: 'A camera that photographs the stars and matches them against a catalog to figure out exactly which way the satellite is pointing.',
+          specs: [['Accuracy','5 arcsec'],['Stars tracked','30+'],['Update rate','10 Hz']] }
+      ]
+    }
+  };
+
+  // ---------- Build a module ----------
+  const modelGroup = new THREE.Group();
+  scene.add(modelGroup);
+
+  let currentModule = 'computer';
+  let partMeshes = []; // for raycasting
+
+  function buildModule(key) {
+    // Clear existing
+    while (modelGroup.children.length) modelGroup.remove(modelGroup.children[0]);
+    partMeshes = [];
+
+    const mod = MODULES[key];
+    document.getElementById('status-module').textContent = mod.label.split('·')[0].trim().toUpperCase();
+
+    let partCount = 0;
+    mod.parts.forEach(p => {
+      const reps = p.instances || 1;
+      const off = p.instanceOffset || [0, 0, 0];
+      for (let i = 0; i < reps; i++) {
+        let geom;
+        if (p.shape === 'cyl') {
+          geom = new THREE.CylinderGeometry(p.geom[0], p.geom[0], p.geom[1], p.geom[3] || 16);
+        } else if (p.shape === 'cone') {
+          geom = new THREE.ConeGeometry(p.geom[0], p.geom[1], p.geom[3] || 16);
+        } else {
+          geom = new THREE.BoxGeometry(p.geom[0], p.geom[1], p.geom[2]);
+        }
+        const mat = new THREE.MeshPhongMaterial({
+          color: p.color, shininess: 80, specular: 0x444466,
+          transparent: true, opacity: 0.95
+        });
+        const mesh = new THREE.Mesh(geom, mat);
+        const px = p.pos[0] + off[0] * i;
+        const py = p.pos[1] + off[1] * i;
+        const pz = p.pos[2] + off[2] * i;
+        mesh.position.set(px, py, pz);
+        mesh.userData = {
+          ...p,
+          originalPos: new THREE.Vector3(px, py, pz),
+          explodePos: new THREE.Vector3(
+            p.explode[0] + off[0] * i,
+            p.explode[1] + off[1] * i,
+            p.explode[2] + off[2] * i
+          )
+        };
+
+        // Glowing edge outline
+        const edges = new THREE.EdgesGeometry(geom);
+        const lineMat = new THREE.LineBasicMaterial({ color: p.edge, linewidth: 2 });
+        const wire = new THREE.LineSegments(edges, lineMat);
+        mesh.add(wire);
+
+        modelGroup.add(mesh);
+        partMeshes.push(mesh);
+        partCount++;
+      }
+    });
+    document.getElementById('status-parts').textContent = partCount + ' LOADED';
+  }
+
+  buildModule(currentModule);
+
+  // ---------- Interaction: hover + click ----------
+  const raycaster = new THREE.Raycaster();
+  const mouse = new THREE.Vector2();
+  const hoverLabel = document.getElementById('hover-label');
+  let hovered = null;
+  let selected = null;
+
+  function onPointerMove(e) {
+    mouse.x = (e.clientX / window.innerWidth) * 2 - 1;
+    mouse.y = -(e.clientY / window.innerHeight) * 2 + 1;
+    raycaster.setFromCamera(mouse, camera);
+    const hits = raycaster.intersectObjects(partMeshes);
+
+    // restore previous hover
+    if (hovered && hovered !== selected) {
+      hovered.material.emissive.setHex(0x000000);
+    }
+    if (hits.length) {
+      hovered = hits[0].object;
+      if (hovered !== selected) hovered.material.emissive.setHex(0x113344);
+      hoverLabel.textContent = hovered.userData.name;
+      hoverLabel.classList.add('show');
+      hoverLabel.style.left = e.clientX + 'px';
+      hoverLabel.style.top = e.clientY + 'px';
+      document.body.style.cursor = 'pointer';
+    } else {
+      hovered = null;
+      hoverLabel.classList.remove('show');
+      document.body.style.cursor = 'default';
+    }
+  }
+  renderer.domElement.addEventListener('mousemove', onPointerMove);
+
+  function onClick(e) {
+    raycaster.setFromCamera(mouse, camera);
+    const hits = raycaster.intersectObjects(partMeshes);
+    if (!hits.length) return;
+    selectPart(hits[0].object);
+  }
+  renderer.domElement.addEventListener('click', onClick);
+
+  function selectPart(mesh) {
+    // reset previous selection emissive
+    if (selected) selected.material.emissive.setHex(0x000000);
+    selected = mesh;
+    selected.material.emissive.setHex(0x224477);
+
+    const d = mesh.userData;
+    document.getElementById('info-name').textContent = d.name.toUpperCase();
+    document.getElementById('info-tag').textContent = '// ' + d.tag;
+    document.getElementById('info-desc').textContent = d.desc;
+    const specsEl = document.getElementById('info-specs');
+    specsEl.innerHTML = '';
+    (d.specs || []).forEach(([k, v]) => {
+      const row = document.createElement('div');
+      row.className = 'spec-row';
+      row.innerHTML = `<span class="k">${k}</span><span class="v">${v}</span>`;
+      specsEl.appendChild(row);
+    });
+    document.getElementById('info-panel').classList.add('active');
+  }
+
+  // ---------- Explode animation ----------
+  let exploded = false;
+  let explodeT = 0; // 0 = together, 1 = apart
+  document.getElementById('btn-explode').addEventListener('click', (e) => {
+    exploded = !exploded;
+    e.currentTarget.classList.toggle('active', exploded);
+    e.currentTarget.textContent = exploded ? '⊖ COLLAPSE' : '⊕ EXPLODE';
+  });
+
+  document.getElementById('btn-reset').addEventListener('click', () => {
+    camera.position.set(8, 6, 10);
+    controls.target.set(0, 0, 0);
+    controls.update();
+  });
+
+  document.getElementById('btn-autorotate').addEventListener('click', (e) => {
+    controls.autoRotate = !controls.autoRotate;
+    e.currentTarget.classList.toggle('active', controls.autoRotate);
+  });
+
+  // Module switcher
+  document.querySelectorAll('.mod-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.mod-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      currentModule = btn.dataset.mod;
+      buildModule(currentModule);
+      // reset selection / explode
+      selected = null; hovered = null;
+      document.getElementById('info-panel').classList.remove('active');
+      exploded = false; explodeT = 0;
+      document.getElementById('btn-explode').classList.remove('active');
+      document.getElementById('btn-explode').textContent = '⊕ EXPLODE';
+    });
+  });
+
+  // ---------- Resize ----------
+  window.addEventListener('resize', () => {
+    camera.aspect = window.innerWidth / window.innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(window.innerWidth, window.innerHeight);
+  });
+
+  // ---------- Animate ----------
+  function animate() {
+    requestAnimationFrame(animate);
+
+    // smooth explode interpolation
+    const target = exploded ? 1 : 0;
+    explodeT += (target - explodeT) * 0.08;
+    partMeshes.forEach(m => {
+      const o = m.userData.originalPos;
+      const x = m.userData.explodePos;
+      m.position.lerpVectors(o, x, explodeT);
+    });
+
+    // gentle rotation of the whole rig when not interacting
+    controls.update();
+
+    renderer.render(scene, camera);
+  }
+  animate();
+
+  // Hide loader once first frame is up
+  setTimeout(() => document.getElementById('loader').classList.add('hidden'), 600);
+  </script>
+</body>
+</html>
