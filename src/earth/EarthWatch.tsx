@@ -14,6 +14,7 @@ import { deadReckon, flightFreshness } from './data/opensky'
 import { quakeFreshness } from './data/usgs'
 import { formatAge, ageMs } from './freshness'
 import { satFreshness, stateAt } from './sat/propagate'
+import { PassInfo } from './ui/PassInfo'
 import './earth.css'
 
 type Sel = { kind: 'sat'; gid: string; i: number } | { kind: 'flight'; i: number } | { kind: 'quake'; i: number } | null
@@ -113,6 +114,7 @@ export function EarthWatch() {
               ['Period', `${fmt(sat.periodMin, 1)} min`],
             ]
           : [['State', 'Propagation failed (element set decayed or invalid)']],
+        extra: <PassInfo sat={sat} now={now} />,
       } satisfies Hud
     }
     if (sel.kind === 'flight') {
