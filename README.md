@@ -2,7 +2,7 @@
 
 Immersive 3D learning platform (web). Current focus: **Earth Watch**, a live 3D globe with satellites, flights and earthquakes, plus the exploded-view satellite inspector.
 
-**Launching it for real? Follow [LAUNCH.md](LAUNCH.md).**
+**Launching it for real? Follow [LAUNCH.md](LAUNCH.md).** Future idea (not built): [Earth Watch SA backlog](docs/BACKLOG-earth-watch-sa.md).
 
 ## Stack
 Node 22, Vite 8, React 19, three.js, react-three-fiber v9 (needs React 19), drei, TypeScript.
