@@ -75,6 +75,11 @@ export interface ScreenOptions {
   thresholdKm: number
   /** Altitude-band margin for the pre-filter (km). */
   marginKm?: number
+  /**
+   * Pairs closing slower than this (km/s) are co-moving, not conjunctions: docked vehicles and station modules
+   * (found in the first real run: 200 "approaches" were all ISS/Tiangong modules at 0 km). Default 0.1.
+   */
+  minRelSpeedKms?: number
 }
 
 /**
@@ -116,7 +121,7 @@ export function screen(primaries: Sat[], secondaries: Sat[], opts: ScreenOptions
         const dPrev = h[c * 2 + 1]
         if (dPrev < COARSE_KM && dPrev <= dPrevPrev && dPrev <= d) {
           const r = refine(primaries[i], secondaries[j], t - 2 * STEP_S * 1000, t)
-          if (r && r.d <= opts.thresholdKm) out.push({ primary: i, secondary: j, tcaMs: r.t, missKm: r.d, relSpeedKms: r.v })
+          if (r && r.d <= opts.thresholdKm && r.v >= (opts.minRelSpeedKms ?? 0.1)) out.push({ primary: i, secondary: j, tcaMs: r.t, missKm: r.d, relSpeedKms: r.v })
         }
         h[c * 2] = dPrev
         h[c * 2 + 1] = d
