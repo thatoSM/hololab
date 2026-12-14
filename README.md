@@ -2,6 +2,8 @@
 
 Immersive 3D learning platform (web). Current focus: **Earth Watch**, a live 3D globe with satellites, flights and earthquakes, plus the exploded-view satellite inspector.
 
+**Launching it for real? Follow [LAUNCH.md](LAUNCH.md).**
+
 ## Stack
 Node 22, Vite 8, React 19, three.js, react-three-fiber v9 (needs React 19), drei, TypeScript.
 
@@ -24,12 +26,12 @@ npm run lint && npm run typecheck && npm test && npm run build
 | Earthquakes | USGS M2.5+ past-day GeoJSON | Polled every 5 min. |
 | Textures | three.js examples (`earth_atmos_2048`, `earth_lights_2048`) | Static files in `public/textures`. |
 
-Notes on what was *not* verified: the session that built this could not reach celestrak.org or opensky-network.org, so the response shapes were coded from their documentation and tested on hand-made fixtures, not live data. The South African satellite group uses CelesTrak name searches (ZACUBE, SUMBANDILA, MDASAT, NSIGHT, TSHEPISO, SUNSAT) that are unconfirmed; check the first cache run for what it returns. Error estimates shown in the HUD are rule-of-thumb models labelled as such, until the accuracy check below records measurements.
+Notes on what was *not* verified: the session that built this could not reach celestrak.org or opensky-network.org, so the response shapes were coded from their documentation and tested on hand-made fixtures, not live data. The South African satellite group uses CelesTrak name searches (ZACUBE, SUMBANDILA, MDASAT, NSIGHT, TSHEPISO, SUNSAT). In the first real run CelesTrak answered HTTP 404 for a name with no match (SUMBANDILA), which aborted the whole group; 404 is now treated as an empty result. Check the next run for what it returns. Error estimates shown in the HUD are rule-of-thumb models labelled as such, until the accuracy check below records measurements.
 
 ## Close approaches (conjunction screening)
 The CelesTrak cache workflow also runs `scripts/screen-conjunctions.ts`: ISS/stations and South African satellites against the `active` and debris groups (cosmos-1408, fengyun-1c, iridium-33, cosmos-2251 debris), next 24 h, miss distance under 5 km. Method: altitude-band prefilter, SGP4 every 30 s, local-minimum detection, golden-section refinement of the time of closest approach (`src/earth/conjunction/screen.ts`). Results go to `data/conjunctions.json`; the app lists them in the left panel, clicking one jumps the time slider to the closest approach and marks both objects in red.
 
-Limits, stated plainly: this is screening on mean elements. Element-set error is km-level, so a 3 km miss here can be 0 or 15 km in reality; treat results as candidates, not collision probabilities (no covariance is available from public GP data). Tested on synthetic fixtures only. A synthetic 30 x 12000 catalogue took 56 s on a 4-core VM, so the cache job's runtime is dominated by this step; the real catalogue run time is unknown until the first scheduled run.
+Limits, stated plainly: this is screening on mean elements. Element-set error is km-level, so a 3 km miss here can be 0 or 15 km in reality; treat results as candidates, not collision probabilities (no covariance is available from public GP data). First real run (manual, 2026-12-14, GitHub runner): CelesTrak fetch took 35 s and returned stations 17, starlink 11152, weather 75, active 16959, debris 2687 objects; screening 17 primaries against 19646 objects took 22 s. That first run produced 200 "approaches", all of them docked vehicles and station modules at 0 km (ISS, Tiangong, cargo ships), which the synthetic tests could not reveal. Pairs closing slower than 0.1 km/s are now excluded as co-moving, with tests. What the filtered output looks like on real data has not been checked yet.
 
 **Validation against SOCRATES: not done.** CelesTrak was unreachable from the build session. `scripts/compare-socrates.mjs <socrates.csv> <conjunctions.json>` does the comparison (TCA and range differences for matched pairs) once you download a SOCRATES CSV. Please run it after the first cache job and add the result to the table below.
 

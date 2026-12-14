@@ -2,6 +2,8 @@ import { useState } from 'react'
 import { Inspector } from './inspector/Inspector'
 import { satelliteParts } from './models/satelliteParts'
 import { EarthWatch } from './earth/EarthWatch'
+import { Credits } from './earth/ui/Credits'
+import { ErrorBoundary } from './ErrorBoundary'
 
 type Tab = 'earth' | 'inspector'
 
@@ -12,8 +14,9 @@ export function App() {
       <nav className="tabs">
         <button className={tab === 'earth' ? 'active' : ''} onClick={() => setTab('earth')}>EARTH WATCH</button>
         <button className={tab === 'inspector' ? 'active' : ''} onClick={() => setTab('inspector')}>SATELLITE INSPECTOR</button>
+        <Credits />
       </nav>
-      {tab === 'earth' ? <EarthWatch /> : <Inspector title="SATELLITE INSPECTOR" parts={satelliteParts} />}
+      <ErrorBoundary key={tab}>{tab === 'earth' ? <EarthWatch /> : <Inspector title="SATELLITE INSPECTOR" parts={satelliteParts} />}</ErrorBoundary>
     </div>
   )
 }

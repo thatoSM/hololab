@@ -20,3 +20,5 @@ kbd { opacity: 0.6; border: 1px solid currentColor; padding: 0 4px; margin-left:
 .tabs { position: absolute; z-index: 20; bottom: 12px; left: 12px; display: flex; gap: 6px; }
 .tabs button { background: rgba(2, 14, 24, 0.8); color: var(--neon); border: 1px solid rgba(0, 229, 255, 0.45); padding: 6px 10px; font: inherit; font-size: 11px; letter-spacing: 0.12em; cursor: pointer; }
 .tabs button.active { background: rgba(0, 229, 255, 0.2); box-shadow: 0 0 10px rgba(0, 229, 255, 0.5); }
+.credits { position: absolute; left: 0; bottom: 44px; width: 340px; max-width: calc(100vw - 24px); font-size: 12px; }
+.credits ul { padding-left: 16px; margin: 0 0 8px; } .credits a { color: #fff; }

@@ -6,8 +6,8 @@
 .chip i { width: 7px; height: 7px; border-radius: 50%; background: #3dff9a; box-shadow: 0 0 6px currentColor; }
 .chip small { opacity: 0.7; }
 .chip.stale i { background: #ffb000; } .chip.error i { background: #ff3b5c; } .chip.off i { background: #34414a; } .chip.loading i { background: #00e5ff; }
-.ew-left { top: 52px; left: 12px; width: 260px; max-height: calc(100% - 120px); overflow: auto; }
-.ew-right { top: 52px; right: 12px; width: 290px; max-height: calc(100% - 120px); overflow: auto; }
+.ew-left { top: 52px; left: 12px; width: 260px; max-height: calc(100% - 160px); overflow: auto; }
+.ew-right { top: 52px; right: 12px; width: 290px; max-height: calc(100% - 160px); overflow: auto; }
 .ew-bottom { bottom: 12px; left: 50%; transform: translateX(-50%); display: flex; gap: 18px; align-items: center; padding: 8px 16px; max-width: none; font-size: 12px; }
 .live { color: #3dff9a; }
 .layer { display: grid; grid-template-columns: auto auto 1fr; gap: 2px 8px; align-items: center; padding: 4px 0; cursor: pointer; opacity: 0.55; }

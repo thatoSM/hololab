@@ -28,6 +28,7 @@ async function fetchQuery(q) {
   const url = `https://celestrak.org/NORAD/elements/gp.php?${q}&FORMAT=json`
   const res = await fetch(url, { headers: { 'User-Agent': UA } })
   const text = await res.text()
+  if (res.status === 404) return [] // CelesTrak answers 404 when a query matches nothing (seen for NAME=SUMBANDILA)
   if (!res.ok) throw new Error(`${q}: HTTP ${res.status}`)
   try {
     const j = JSON.parse(text)
