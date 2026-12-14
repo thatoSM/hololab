@@ -4,6 +4,7 @@ import { satelliteParts } from './models/satelliteParts'
 import { EarthWatch } from './earth/EarthWatch'
 import { Credits } from './earth/ui/Credits'
 import { ErrorBoundary } from './ErrorBoundary'
+import { GuidePanel } from './guide/GuidePanel'
 
 type Tab = 'earth' | 'inspector'
 
@@ -16,6 +17,7 @@ export function App() {
         <button className={tab === 'inspector' ? 'active' : ''} onClick={() => setTab('inspector')}>SATELLITE INSPECTOR</button>
         <Credits />
       </nav>
+      <ErrorBoundary><GuidePanel /></ErrorBoundary>
       <ErrorBoundary key={tab}>{tab === 'earth' ? <EarthWatch /> : <Inspector title="SATELLITE INSPECTOR" parts={satelliteParts} />}</ErrorBoundary>
     </div>
   )

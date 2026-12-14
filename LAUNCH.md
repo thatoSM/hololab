@@ -32,9 +32,22 @@ If the run is red:
 What Cloudflare picks up automatically: the `functions/` folder becomes the OpenSky proxy at `/api/opensky` (one shared, cached request for all visitors, which protects OpenSky's small free allowance). Every push to `main` redeploys.
 
 ## Step 3. Environment variables
-None are required. The only optional one is `VITE_GP_BASE`, for when you fork the repo or host the data files somewhere else. See `.env.example`. If you set it, add it in Cloudflare under **Settings > Variables and Secrets** for the Pages project and redeploy. It is public: never put secrets in a `VITE_` variable. This project uses no API keys at all.
+None are required for Earth Watch itself. The optional talking guide needs one secret, see Step 3b. The only optional one is `VITE_GP_BASE`, for when you fork the repo or host the data files somewhere else. See `.env.example`. If you set it, add it in Cloudflare under **Settings > Variables and Secrets** for the Pages project and redeploy. It is public: never put secrets in a `VITE_` variable. Earth Watch itself uses no API keys.
 
 For local development: `npm ci`, then `npm run dev`, open the address it prints.
+
+## Step 3b. Turn on the talking guide (optional, free)
+The guide uses Google's Gemini Live API. The browser never sees your key: a Cloudflare Function (`/api/live-token`) swaps it for a one-use, 10-minute token. You already have the key: it is the `GEMINI_API_KEY` StudyStash uses. Do not create a new one.
+
+Note: HoloLab and StudyStash **share this key's free quota**. If the guide says the quota is used up, StudyStash may be using it, or the other way round. Live audio uses quota quickly, so keep an eye on it.
+
+1. Open https://dashboard.render.com, open your StudyStash service, click **Environment** in the left menu, and copy the value of `GEMINI_API_KEY` (click the eye icon to reveal it, then the copy icon).
+2. Open https://dash.cloudflare.com > **Workers & Pages** > your **hololab** project > **Settings** > **Variables and Secrets** > **Add**.
+3. Type: **Secret**. Variable name: `GEMINI_API_KEY` (exactly this, no `VITE_`). Paste the value. Click **Deploy**.
+4. Optional plain-text variables: `GEMINI_LIVE_VOICE` (default `Puck`; others: Charon, Kore, Fenrir, Aoede, Leda, Orus, Zephyr) and `GEMINI_LIVE_MODEL` (default `gemini-3.1-flash-live-preview`; Google renames preview models, so check https://ai.google.dev/gemini-api/docs/models if the guide stops working).
+5. Redeploy once (Deployments > latest > **Retry deployment**) so the secret is picked up.
+6. Your face: export your Avaturn avatar as a GLB with ARKit blendshapes, name it `guide.glb`, put it in `public/avatar/`, commit and push. Until then a glowing placeholder head is shown (its mouth still moves).
+7. Test: open your site, click **TALK TO THE GUIDE**, allow the microphone, and speak. If you see "not set up on this site yet", the secret is missing or you did not redeploy.
 
 ## Step 4. Post-launch checks (5 minutes)
 Open your `.pages.dev` address, hard-refresh (Ctrl+Shift+R), then check each line:
@@ -48,6 +61,7 @@ Open your `.pages.dev` address, hard-refresh (Ctrl+Shift+R), then check each lin
 - [ ] Drag the time slider: the day/night line moves. Press **LIVE** to return.
 - [ ] On a phone: turn on **Low-data mode** and check it still runs.
 - [ ] Satellite Inspector tab opens and parts can be clicked and exploded.
+- [ ] Optional: **TALK TO THE GUIDE** (bottom-right) connects, the head's mouth moves when it talks, and talking over it stops it at once.
 - [ ] Click **CREDITS** and confirm the source list shows.
 - [ ] Optional: turn on "South African" satellites. These are found by name search and may be incomplete or empty; see README.
 - [ ] Optional: turn on Starlink and watch the frame rate on your PC. Report it, because nobody has measured it on real hardware yet.

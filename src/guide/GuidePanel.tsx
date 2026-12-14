@@ -1,0 +1,116 @@
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { GuideAvatar } from './GuideAvatar'
+import { LiveSession, type GuideStatus } from './liveClient'
+import { PcmPlayer } from './player'
+import './guide.css'
+
+const STATUS_TEXT: Record<GuideStatus, string> = {
+  idle: 'Ready',
+  connecting: 'Connecting…',
+  listening: 'Listening',
+  speaking: 'Speaking',
+  error: 'Problem',
+}
+
+export function GuidePanel() {
+  const [open, setOpen] = useState(false)
+  const [status, setStatus] = useState<GuideStatus>('idle')
+  const [caption, setCaption] = useState('')
+  const [error, setError] = useState<string | null>(null)
+  const [micOn, setMicOn] = useState(false)
+  const [analyser, setAnalyser] = useState<AnalyserNode | null>(null)
+  const [text, setText] = useState('')
+  const session = useRef<LiveSession | null>(null)
+  const player = useRef<PcmPlayer | null>(null)
+  const mic = useRef<{ ctx: AudioContext; stream: MediaStream } | null>(null)
+  const newTurn = useRef(true)
+
+  const end = useCallback(() => {
+    session.current?.close()
+    session.current = null
+    player.current?.close()
+    player.current = null
+    mic.current?.stream.getTracks().forEach((t) => t.stop())
+    void mic.current?.ctx.close()
+    mic.current = null
+    setAnalyser(null)
+    setMicOn(false)
+    setStatus('idle')
+    setOpen(false)
+  }, [])
+
+  useEffect(() => end, [end])
+
+  const startMic = async (s: LiveSession) => {
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } })
+      const ctx = new AudioContext({ sampleRate: 16000 })
+      await ctx.audioWorklet.addModule('/guide/mic-worklet.js')
+      const node = new AudioWorkletNode(ctx, 'mic-processor')
+      node.port.onmessage = (e: MessageEvent<Float32Array>) => s.sendAudio(e.data)
+      ctx.createMediaStreamSource(stream).connect(node)
+      mic.current = { ctx, stream }
+      setMicOn(true)
+    } catch {
+      setError('Microphone unavailable. You can type to the guide instead.')
+    }
+  }
+
+  const start = async () => {
+    setOpen(true)
+    setError(null)
+    setCaption('')
+    setStatus('connecting')
+    const p = new PcmPlayer()
+    player.current = p
+    setAnalyser(p.analyser)
+    const s = new LiveSession({
+      onAudio: (pcm) => { p.push(pcm); setStatus('speaking') },
+      onInterrupted: () => { p.stop(); newTurn.current = true; setStatus('listening') },
+      onCaption: (t) => {
+        setCaption((c) => (newTurn.current ? t : c + t))
+        newTurn.current = false
+      },
+      onTurnComplete: () => { newTurn.current = true; setStatus('listening') },
+      onClose: () => { setStatus('idle') },
+    })
+    session.current = s
+    try {
+      await s.connect()
+      setStatus('listening')
+      await startMic(s)
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Could not start the guide.')
+      setStatus('error')
+    }
+  }
+
+  const send = (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!text.trim()) return
+    newTurn.current = true
+    session.current?.sendText(text.trim())
+    setText('')
+  }
+
+  return (
+    <>
+      {!open && <button className="guide-fab" onClick={() => void start()}>TALK TO THE GUIDE</button>}
+      {open && (
+        <div className="hud guide-panel" role="dialog" aria-label="HoloLab Guide">
+          <div className="guide-face"><GuideAvatar analyser={analyser} /></div>
+          <div className="guide-status">{STATUS_TEXT[status]}{micOn ? ' · mic on' : ''}</div>
+          <div className="guide-caption" aria-live="polite">{caption || '…'}</div>
+          {error && <div className="guide-error" role="alert">{error}</div>}
+          <form onSubmit={send} className="guide-type">
+            <input value={text} onChange={(e) => setText(e.target.value)} placeholder="Or type a question" aria-label="Type to the guide" disabled={status === 'connecting' || status === 'error'} />
+            <button className="btn" type="submit" disabled={status === 'connecting' || status === 'error'}>SEND</button>
+          </form>
+          <button className="btn" onClick={end}>END</button>
+          <p className="hint">AI guide with Thato&apos;s likeness. It is not Thato, and he did not write its words.</p>
+          <p className="hint">Your voice goes to Google&apos;s Gemini Live. Nothing is saved by HoloLab.</p>
+        </div>
+      )}
+    </>
+  )
+}

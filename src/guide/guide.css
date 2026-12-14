@@ -1,0 +1,10 @@
+.guide-fab { position: absolute; z-index: 20; right: 12px; bottom: 12px; background: rgba(2, 14, 24, 0.85); color: var(--neon); border: 1px solid var(--neon); padding: 10px 14px; font: inherit; font-size: 12px; letter-spacing: 0.15em; cursor: pointer; box-shadow: 0 0 14px rgba(0, 229, 255, 0.5); }
+.guide-fab:hover { background: rgba(0, 229, 255, 0.2); }
+.guide-panel { position: absolute; z-index: 25; right: 12px; bottom: 12px; width: 300px; max-width: calc(100vw - 24px); display: grid; gap: 8px; }
+.guide-face { height: 200px; border: 1px solid rgba(0, 229, 255, 0.35); }
+.guide-status { font-size: 12px; letter-spacing: 0.12em; }
+.guide-caption { min-height: 3.6em; max-height: 8em; overflow-y: auto; color: #fff; font-size: 13px; }
+.guide-error { color: #ff8a80; font-size: 12px; }
+.guide-type { display: flex; gap: 6px; }
+.guide-type input { flex: 1; min-width: 0; background: rgba(0, 0, 0, 0.4); color: #fff; border: 1px solid rgba(0, 229, 255, 0.45); padding: 6px; font: inherit; font-size: 12px; }
+.guide-panel .hint { margin: 0; }
