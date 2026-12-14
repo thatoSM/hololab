@@ -1,4 +1,4 @@
-import { Suspense, useEffect, useRef, useState } from 'react'
+import { Component, Suspense, useEffect, useRef, useState, type ReactNode } from 'react'
 import { Canvas, useFrame } from '@react-three/fiber'
 import { useGLTF } from '@react-three/drei'
 import * as THREE from 'three'
@@ -47,40 +47,64 @@ function sway(g: THREE.Object3D, t: number) {
   g.rotation.set(s.pitch, s.yaw, s.roll)
 }
 
-/** Placeholder head used until public/avatar/guide.glb exists. The jaw still moves. */
-function PlaceholderHead({ analyser }: { analyser: AnalyserNode | null }) {
+/** Original stylised holographic guide, built from primitives (no real person, no third-party assets). */
+function StylisedHead({ analyser }: { analyser: AnalyserNode | null }) {
   const group = useRef<THREE.Group>(null)
   const jaw = useRef<THREE.Mesh>(null)
-  const lids = useRef<THREE.Mesh[]>([])
+  const eyes = useRef<THREE.Mesh[]>([])
+  const ring = useRef<THREE.Mesh>(null)
   const mouth = useMouth(analyser)
   useFrame(({ clock }, dt) => {
     if (!group.current || !jaw.current) return
     const t = clock.elapsedTime
     sway(group.current, t)
     const w = mouth(dt)
-    jaw.current.scale.y = 0.15 + w.jawOpen * 1.1
+    jaw.current.scale.y = 0.2 + w.jawOpen * 1.6
     const b = blinkValue(t)
-    for (const l of lids.current) if (l) l.scale.y = Math.max(0.05, 1 - b)
+    for (const e of eyes.current) if (e) e.scale.y = Math.max(0.06, 1 - b)
+    if (ring.current) ring.current.rotation.z = t * 0.6
   })
-  const holo = <meshBasicMaterial color="#00e5ff" wireframe transparent opacity={0.7} />
   return (
     <group ref={group}>
-      <mesh><sphereGeometry args={[1, 24, 18]} />{holo}</mesh>
-      {[-0.35, 0.35].map((x, i) => (
-        <mesh key={x} ref={(m) => { if (m) lids.current[i] = m }} position={[x, 0.2, 0.88]}>
-          <sphereGeometry args={[0.1, 12, 8]} />
-          <meshBasicMaterial color="#ffffff" />
+      <mesh scale={[1, 1.1, 0.95]}>
+        <icosahedronGeometry args={[1, 2]} />
+        <meshBasicMaterial color="#00e5ff" wireframe transparent opacity={0.55} />
+      </mesh>
+      <mesh scale={[0.94, 1.04, 0.9]}>
+        <icosahedronGeometry args={[1, 2]} />
+        <meshBasicMaterial color="#04202c" />
+      </mesh>
+      <mesh position={[0, 0.2, 0.78]}>
+        <boxGeometry args={[1.3, 0.38, 0.2]} />
+        <meshBasicMaterial color="#001018" />
+      </mesh>
+      {[-0.32, 0.32].map((x, i) => (
+        <mesh key={x} ref={(m) => { if (m) eyes.current[i] = m }} position={[x, 0.2, 0.9]}>
+          <capsuleGeometry args={[0.07, 0.12, 4, 8]} />
+          <meshBasicMaterial color="#7df9ff" />
         </mesh>
       ))}
-      <mesh ref={jaw} position={[0, -0.4, 0.85]}>
-        <boxGeometry args={[0.5, 0.2, 0.1]} />
+      <mesh ref={jaw} position={[0, -0.38, 0.88]}>
+        <boxGeometry args={[0.5, 0.1, 0.08]} />
         <meshBasicMaterial color="#00e5ff" />
+      </mesh>
+      <mesh position={[0, 1.25, 0]}>
+        <cylinderGeometry args={[0.02, 0.02, 0.4, 8]} />
+        <meshBasicMaterial color="#00e5ff" />
+      </mesh>
+      <mesh position={[0, 1.5, 0]}>
+        <sphereGeometry args={[0.07, 12, 8]} />
+        <meshBasicMaterial color="#ffffff" />
+      </mesh>
+      <mesh ref={ring} rotation={[1.2, 0, 0]}>
+        <torusGeometry args={[1.35, 0.012, 6, 64]} />
+        <meshBasicMaterial color="#00e5ff" transparent opacity={0.6} />
       </mesh>
     </group>
   )
 }
 
-/** The exported Avaturn model. Drives ARKit blendshapes by name. */
+/** Optional override: the model exported to public/avatar/guide.glb. Drives ARKit blendshapes by name. */
 function GlbHead({ analyser }: { analyser: AnalyserNode | null }) {
   const { scene } = useGLTF(GLB_URL)
   const group = useRef<THREE.Group>(null)
@@ -95,13 +119,24 @@ function GlbHead({ analyser }: { analyser: AnalyserNode | null }) {
   return <group ref={group}><primitive object={scene} /></group>
 }
 
-export function GuideAvatar({ analyser }: { analyser: AnalyserNode | null }) {
+/** True once public/avatar/guide.glb is confirmed to exist. Falls back to false (stylised avatar) on any error. */
+export function useHasGlb(): boolean {
   const [hasGlb, setHasGlb] = useState(false)
   useEffect(() => { void glbExists().then(setHasGlb) }, [])
+  return hasGlb
+}
+
+class GlbBoundary extends Component<{ fallback: ReactNode; children: ReactNode }, { failed: boolean }> {
+  state = { failed: false }
+  static getDerivedStateFromError() { return { failed: true } }
+  render() { return this.state.failed ? this.props.fallback : this.props.children }
+}
+
+export function GuideAvatar({ analyser, hasGlb }: { analyser: AnalyserNode | null; hasGlb: boolean }) {
   return (
     <Canvas camera={{ position: [0, 0, 3], fov: 40 }} dpr={[1, 1.5]}>
       <ambientLight intensity={1.2} />
-      <Suspense fallback={null}>{hasGlb ? <GlbHead analyser={analyser} /> : <PlaceholderHead analyser={analyser} />}</Suspense>
+      <Suspense fallback={null}>{hasGlb ? <GlbBoundary fallback={<StylisedHead analyser={analyser} />}><GlbHead analyser={analyser} /></GlbBoundary> : <StylisedHead analyser={analyser} />}</Suspense>
     </Canvas>
   )
 }
