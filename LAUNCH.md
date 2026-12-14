@@ -46,7 +46,7 @@ Note: HoloLab and StudyStash **share this key's free quota**. If the guide says 
 3. Type: **Secret**. Variable name: `GEMINI_API_KEY` (exactly this, no `VITE_`). Paste the value. Click **Deploy**.
 4. Optional plain-text variables: `GEMINI_LIVE_VOICE` (default `Puck`; others: Charon, Kore, Fenrir, Aoede, Leda, Orus, Zephyr) and `GEMINI_LIVE_MODEL` (default `gemini-3.1-flash-live-preview`; Google renames preview models, so check https://ai.google.dev/gemini-api/docs/models if the guide stops working).
 5. Redeploy once (Deployments > latest > **Retry deployment**) so the secret is picked up.
-6. Your face: export your Avaturn avatar as a GLB with ARKit blendshapes, name it `guide.glb`, put it in `public/avatar/`, commit and push. Until then a glowing placeholder head is shown (its mouth still moves).
+6. Optional, your own model: export an avatar as a GLB with ARKit blendshapes, name it `guide.glb`, put it in `public/avatar/`, commit and push. This file is optional: without it the guide shows its built-in stylised avatar labelled "AI guide". With it, the avatar is loaded from the file and the label switches to the likeness disclosure. Commit only the .glb, never face photos.
 7. Test: open your site, click **TALK TO THE GUIDE**, allow the microphone, and speak. If you see "not set up on this site yet", the secret is missing or you did not redeploy.
 
 ## Step 4. Post-launch checks (5 minutes)

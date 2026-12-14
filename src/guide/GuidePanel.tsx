@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { GuideAvatar } from './GuideAvatar'
+import { GuideAvatar, useHasGlb } from './GuideAvatar'
+import { guideLabel } from './label'
 import { LiveSession, type GuideStatus } from './liveClient'
 import { PcmPlayer } from './player'
 import './guide.css'
@@ -24,6 +25,7 @@ export function GuidePanel() {
   const player = useRef<PcmPlayer | null>(null)
   const mic = useRef<{ ctx: AudioContext; stream: MediaStream } | null>(null)
   const newTurn = useRef(true)
+  const hasGlb = useHasGlb()
 
   const end = useCallback(() => {
     session.current?.close()
@@ -98,7 +100,7 @@ export function GuidePanel() {
       {!open && <button className="guide-fab" onClick={() => void start()}>TALK TO THE GUIDE</button>}
       {open && (
         <div className="hud guide-panel" role="dialog" aria-label="HoloLab Guide">
-          <div className="guide-face"><GuideAvatar analyser={analyser} /></div>
+          <div className="guide-face"><GuideAvatar analyser={analyser} hasGlb={hasGlb} /></div>
           <div className="guide-status">{STATUS_TEXT[status]}{micOn ? ' · mic on' : ''}</div>
           <div className="guide-caption" aria-live="polite">{caption || '…'}</div>
           {error && <div className="guide-error" role="alert">{error}</div>}
@@ -107,7 +109,7 @@ export function GuidePanel() {
             <button className="btn" type="submit" disabled={status === 'connecting' || status === 'error'}>SEND</button>
           </form>
           <button className="btn" onClick={end}>END</button>
-          <p className="hint">AI guide with Thato&apos;s likeness. It is not Thato, and he did not write its words.</p>
+          <p className="hint">{guideLabel(hasGlb)}</p>
           <p className="hint">Your voice goes to Google&apos;s Gemini Live. Nothing is saved by HoloLab.</p>
         </div>
       )}
