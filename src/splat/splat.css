@@ -1,0 +1,7 @@
+.splat { position: relative; width: 100%; height: 100%; overflow: hidden; }
+.splat-host { position: absolute; inset: 0; }
+.splat-host canvas { display: block; }
+.splat-panel { top: 12px; left: 12px; width: 280px; display: grid; gap: 8px; }
+.splat-panel p { margin: 0; }
+.splat-panel .warn { color: #ffb000; }
+.splat-file { display: block; text-align: center; cursor: pointer; }
