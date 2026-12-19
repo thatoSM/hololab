@@ -19,6 +19,8 @@ import { SAT_GROUPS, gpStale } from './data/celestrak'
 import { deadReckon, flightFreshness, SA_BBOX } from './data/opensky'
 import { quakeFreshness } from './data/usgs'
 import { formatAge, ageMs } from './freshness'
+import { OfflineBadge } from '../pwa/OfflineBadge'
+import { useOnline } from '../pwa/hooks'
 import { buildSat, satFreshness, stateAt } from './sat/propagate'
 import { PassInfo } from './ui/PassInfo'
 import './earth.css'
@@ -87,6 +89,18 @@ export function EarthWatch() {
     // Starlink indices change when the cap changes, so a selected Starlink would point at a different satellite.
     setSel((s) => (s?.kind === 'sat' && s.gid === 'starlink' ? null : s))
   }, [])
+
+  const online = useOnline()
+  const feedList = [
+    { on: on.quakes, t: quakes.fetchedAt, c: quakes.fromCache },
+    { on: on.flights, t: flights.fetchedAt, c: flights.fromCache },
+    { on: on.conj, t: conj.fetchedAt, c: conj.fromCache },
+    { on: on.rf, t: rf.fetchedAt, c: rf.fromCache },
+    ...SAT_GROUPS.map((g) => {
+      const f = gp[g.id as keyof typeof gp]
+      return { on: on[g.id], t: f.cacheTime ?? f.fetchedAt, c: f.fromCache }
+    }),
+  ].filter((f) => f.on && f.t != null)
 
   // Coverage is accumulated per session: a cell leaves the gap list once any aircraft has been reported in it.
   useEffect(() => {
@@ -263,6 +277,7 @@ export function EarthWatch() {
         {selSat && <OrbitPath sat={selSat} atMs={simNow} />}
         <OrbitControls ref={controls} enablePan={false} minDistance={1.12} maxDistance={12} rotateSpeed={0.5} zoomSpeed={0.7} />
       </Canvas>
+      <OfflineBadge online={online} anyFromCache={feedList.some((f) => f.c)} times={feedList.map((f) => f.t)} now={now} />
       <HealthBar chips={chips} />
       <FpsCounter store={perfStore} perf={perf} auto={perfAuto} />
       <LayerPanel

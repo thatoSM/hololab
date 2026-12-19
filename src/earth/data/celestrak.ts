@@ -1,4 +1,5 @@
 import { STALE_AFTER } from '../freshness'
+import { cacheInfo, type CacheInfo } from '../../pwa/offline'
 
 /**
  * Satellite groups. The browser never talks to CelesTrak directly: a scheduled GitHub Action
@@ -89,11 +90,11 @@ export function expandGpFile(file: GpFile): GpRecord[] {
 export const GP_BASE: string =
   (import.meta as { env?: Record<string, string | undefined> }).env?.VITE_GP_BASE ?? 'https://raw.githubusercontent.com/thatoSM/hololab/data/gp'
 
-export async function fetchGpGroup(id: string, signal?: AbortSignal): Promise<{ records: GpRecord[]; fetchedAt: number }> {
+export async function fetchGpGroup(id: string, signal?: AbortSignal): Promise<{ records: GpRecord[]; fetchedAt: number; cache: CacheInfo }> {
   const res = await fetch(`${GP_BASE}/${id}.json`, { signal })
   if (!res.ok) throw new Error(`GP cache ${id}: HTTP ${res.status}${res.status === 404 ? ' (cache job has not run yet)' : ''}`)
   const file = (await res.json()) as GpFile
-  return { records: expandGpFile(file), fetchedAt: Date.parse(file.fetchedAt) }
+  return { records: expandGpFile(file), fetchedAt: Date.parse(file.fetchedAt), cache: cacheInfo(res) }
 }
 
 export const gpStale = (fetchedAt: number | null, now: number) => fetchedAt == null || now - fetchedAt > STALE_AFTER.gp

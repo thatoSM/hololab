@@ -1,0 +1,17 @@
+{
+  "name": "HoloLab · Earth Watch",
+  "short_name": "Earth Watch",
+  "description": "Live 3D globe: satellites, flights, earthquakes and visible passes over Southern Africa. Works offline with the last cached data.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#02060d",
+  "theme_color": "#02060d",
+  "categories": ["education", "science"],
+  "icons": [
+    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

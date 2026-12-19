@@ -1,3 +1,4 @@
+import { cacheInfo, type CacheInfo } from '../../pwa/offline'
 import { STALE_AFTER, type Freshness } from '../freshness'
 
 /**
@@ -87,7 +88,7 @@ export function flightFreshness(f: Flight, nowMs: number): Freshness {
 }
 
 export type OpenSkyResult =
-  | { ok: true; flights: Flight[]; time: number | null; creditsLeft: number | null }
+  | { ok: true; flights: Flight[]; time: number | null; creditsLeft: number | null; cache: CacheInfo }
   | { ok: false; retryAfterMs: number | null; message: string }
 
 export async function fetchFlights(bbox = SA_BBOX, signal?: AbortSignal): Promise<OpenSkyResult> {
@@ -105,7 +106,7 @@ export async function fetchFlights(bbox = SA_BBOX, signal?: AbortSignal): Promis
     if (!res.ok) return { ok: false, retryAfterMs: null, message: `OpenSky HTTP ${res.status}` }
     const left = Number(res.headers.get('X-Rate-Limit-Remaining'))
     const parsed = parseOpenSky(await res.json())
-    return { ok: true, ...parsed, creditsLeft: Number.isFinite(left) && res.headers.has('X-Rate-Limit-Remaining') ? left : null }
+    return { ok: true, ...parsed, creditsLeft: Number.isFinite(left) && res.headers.has('X-Rate-Limit-Remaining') ? left : null, cache: cacheInfo(res) }
   } catch (e) {
     return { ok: false, retryAfterMs: null, message: e instanceof Error ? e.message : 'OpenSky request failed' }
   }
