@@ -3,7 +3,7 @@ import { buildSat, type Sat } from './propagate'
 import { computeScenePositions } from './bulk'
 import type { GpRecord } from '../data/celestrak'
 
-export type WorkerIn = { type: 'init'; records: GpRecord[] } | { type: 'tick'; t: number; buffer?: Float32Array }
+export type WorkerIn = { type: 'init'; records: readonly GpRecord[] } | { type: 'tick'; t: number; buffer?: Float32Array }
 export type WorkerOut = { type: 'ready'; built: number } | { type: 'pos'; t: number; positions: Float32Array; ms: number }
 
 let sats: (Sat | null)[] = []

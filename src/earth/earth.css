@@ -40,3 +40,11 @@
 .conj { list-style: none; padding: 0; margin: 6px 0; display: grid; gap: 4px; }
 .conj button { width: 100%; text-align: left; background: transparent; color: var(--neon); border: 1px solid rgba(255,45,45,.5); padding: 4px 6px; font: inherit; font-size: 11px; cursor: pointer; display: grid; }
 .conj button.active, .conj button:hover { background: rgba(255,45,45,.15); } .conj button:disabled { opacity: .4; cursor: default; } .conj small { opacity: .75; }
+
+/* Performance mode + fps counter */
+.hud.fps { position: absolute; right: 12px; bottom: 12px; padding: 6px 10px; font-size: 12px; display: flex; gap: 8px; align-items: baseline; pointer-events: none; z-index: 5; }
+.hud.fps b { font-size: 18px; color: var(--neon); }
+.hud.fps span { opacity: 0.65; font-size: 10px; }
+.hud.fps.good b { color: #3dff9a; } .hud.fps.warn b { color: #ffb000; } .hud.fps.bad b { color: #ff3b5c; }
+.perfpanel { margin-top: 6px; }
+.perfreport { font-size: 10px; white-space: pre-wrap; margin: 4px 0; padding: 6px; background: rgba(0,229,255,.06); border: 1px solid rgba(0,229,255,.25); }

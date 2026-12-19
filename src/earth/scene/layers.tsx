@@ -28,7 +28,7 @@ interface PickProps {
   onPick: (i: number) => void
 }
 
-export function SatLayer({ records, color, cacheStale, getTime, lowData, selected, onPick }: PickProps & { records: GpRecord[]; color: string; cacheStale: boolean; getTime: () => number; lowData: boolean }) {
+export function SatLayer({ records, color, cacheStale, getTime, lowData, pointScale = 1, selected, onPick }: PickProps & { records: readonly GpRecord[]; color: string; cacheStale: boolean; getTime: () => number; lowData: boolean; pointScale?: number }) {
   const base = useMemo(() => new THREE.Color(color), [color])
   const [client, setClient] = useState<SatWorkerClient | null>(null)
   useEffect(() => {
@@ -46,7 +46,7 @@ export function SatLayer({ records, color, cacheStale, getTime, lowData, selecte
     for (let i = 0; i < records.length; i++) {
       const stale = cacheStale || Math.abs(t - records[i].epochMs) > STALE_AFTER.satEpoch
       setColor(col, i, i === selected ? WHITE : stale ? GREY : base)
-      size[i] = i === selected ? 9 : records.length < 100 ? 6 : lowData ? 3 : 3.5
+      size[i] = i === selected ? 9 : records.length < 100 ? 6 : (lowData ? 3 : 3.5) * pointScale
     }
   }
   // Positions come from a Web Worker (SGP4 for the whole group off the main thread), drawn as one point-sprite draw call.
