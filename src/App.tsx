@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { lazy, Suspense, useState } from 'react'
 import { Inspector } from './inspector/Inspector'
 import { satelliteParts } from './models/satelliteParts'
 import { EarthWatch } from './earth/EarthWatch'
@@ -7,7 +7,9 @@ import { KiwiPanel } from './kiwi/KiwiPanel'
 import { ErrorBoundary } from './ErrorBoundary'
 import { GuidePanel } from './guide/GuidePanel'
 
-type Tab = 'earth' | 'inspector'
+const SplatViewer = lazy(() => import('./splat/SplatViewer'))
+
+type Tab = 'earth' | 'inspector' | 'splat'
 
 export function App() {
   const [tab, setTab] = useState<Tab>('earth')
@@ -17,10 +19,11 @@ export function App() {
         <button className={tab === 'earth' ? 'active' : ''} onClick={() => setTab('earth')}>EARTH WATCH</button>
         <button className={tab === 'inspector' ? 'active' : ''} onClick={() => setTab('inspector')}>SATELLITE INSPECTOR</button>
         <KiwiPanel />
+        <button className={tab === 'splat' ? 'active' : ''} onClick={() => setTab('splat')}>SPLAT VIEWER</button>
         <Credits />
       </nav>
       <ErrorBoundary><GuidePanel /></ErrorBoundary>
-      <ErrorBoundary key={tab}>{tab === 'earth' ? <EarthWatch /> : <Inspector title="SATELLITE INSPECTOR" parts={satelliteParts} />}</ErrorBoundary>
+      <ErrorBoundary key={tab}>{tab === 'earth' ? <EarthWatch /> : tab === 'splat' ? <Suspense fallback={null}><SplatViewer /></Suspense> : <Inspector title="SATELLITE INSPECTOR" parts={satelliteParts} />}</ErrorBoundary>
     </div>
   )
 }
