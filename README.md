@@ -60,6 +60,9 @@ Measured: `node scripts/bench-propagate.mjs 8000` (synthetic Starlink-like orbit
 
 Low-data mode (toggle in the layer panel; switches on automatically when the browser reports Save-Data or a 2G connection): Starlink disabled, flight polling 10 min, quakes 15 min, element refresh 60 min, pixel ratio 1, slower redraw.
 
+## Ground movement (InSAR)
+Opt-in layer from one COMET LiCSAR Sentinel-1 interferogram over the Vaal: **historical (Apr to May 2017), single pair, relative, about ±10 mm rule-of-thumb error**. EGMS does not cover South Africa. Full checks, limits and licence in [docs/insar.md](docs/insar.md).
+
 ## Time slider
 Bottom bar, -24 h to +24 h. Satellites, the terminator and passes follow it. Flights are live-only and hidden while shifted; quakes in the past are filtered to those that had already happened. The estimated error in the HUD grows with distance from the element-set epoch.
 

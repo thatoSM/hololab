@@ -12,7 +12,10 @@ import { objectRecord } from './conjunction/data'
 import { accumulateCoverage, gapCells } from './data/coverage'
 import { PassImagePanel, ConjunctionPanel, AccuracyCheck, HealthBar, LayerPanel, ObjectHud, TimeBar, type CheckResult, type Chip, type Hud, type LayerRow } from './ui/panels'
 import { fetchIssLive, positionErrorKm } from './accuracy'
-import { usePassImages, useConjunctions, useFlights, useNow, useQuakes, useSatGroup } from './hooks'
+import { usePassImages, useConjunctions, useFlights, useInsar, useNow, useQuakes, useSatGroup } from './hooks'
+import { InsarLayer } from './insar/InsarLayer'
+import { InsarPanel } from './insar/InsarPanel'
+import { insarFreshness } from './insar/grid'
 import { latLonToScene, OBSERVER } from './geo'
 import { sunDirection } from './sun'
 import { SAT_GROUPS, gpStale } from './data/celestrak'
@@ -51,7 +54,7 @@ export function EarthWatch() {
   const [perf, setPerf] = useState(false)
   const [perfAuto, setPerfAuto] = useState(false)
   const perfOptOut = useRef(false)
-  const [on, setOn] = useState<Record<string, boolean>>({ stations: true, starlink: false, weather: false, sa: false, flights: true, quakes: true, conj: true, rf: true })
+  const [on, setOn] = useState<Record<string, boolean>>({ stations: true, starlink: false, weather: false, sa: false, flights: true, quakes: true, conj: true, rf: true, insar: false })
   const [sel, setSel] = useState<Sel>(null)
   const [showGaps, setShowGaps] = useState(true)
   const [conjSel, setConjSel] = useState<number | null>(null)
@@ -63,6 +66,7 @@ export function EarthWatch() {
   const quakes = useQuakes(on.quakes, lowData)
   const conj = useConjunctions(on.conj)
   const rf = usePassImages(on.rf)
+  const insar = useInsar(on.insar)
   const flights = useFlights(on.flights, lowData)
   const gp = {
     stations: useSatGroup('stations', on.stations, lowData),
@@ -166,6 +170,7 @@ export function EarthWatch() {
     { id: 'flights', label: 'Flights (OpenSky)', color: '#ffb000', on: on.flights, status: flights.status, updatedAt: flights.fetchedAt, count: flights.data.length, error: flights.error, stale: flightsStale },
     { id: 'conj', label: 'Close approaches (24 h)', color: '#ff2d2d', on: on.conj, status: conj.status, updatedAt: conj.data ? Date.parse(conj.data.generatedAt) : null, count: conj.data?.events.length ?? 0, error: conj.error, stale: conj.data ? now - Date.parse(conj.data.generatedAt) > 12 * 3600_000 : false },
     { id: 'rf', label: 'Weather images (own receiver)', color: '#b388ff', on: on.rf, status: rf.status, updatedAt: rf.data ? Date.parse(rf.data.updatedAt) : null, count: rf.data?.images.length ?? 0, error: rf.error, stale: false },
+    { id: 'insar', label: 'Ground movement (InSAR, 2017)', color: '#1e8cff', on: on.insar, status: insar.status, updatedAt: insar.data ? Date.parse(insar.data.file.secondaryDate) : null, count: insar.data ? 1 : 0, error: insar.error, stale: insar.data ? insarFreshness(insar.data.file, now).stale : false, note: 'Opt-in. Historical: one 2017 image pair, Vaal area only' },
     { id: 'quakes', label: 'Earthquakes (USGS)', color: '#ff3b5c', on: on.quakes, status: quakes.status, updatedAt: quakes.fetchedAt, count: quakes.data.length, error: quakes.error, stale: quakesStale },
   ]
 
@@ -272,6 +277,7 @@ export function EarthWatch() {
         {on.flights && offsetMin === 0 && <FlightLayer flights={flights.data} feedStale={flightsStale} getTime={getTime} selected={sel?.kind === 'flight' ? sel.i : null} onPick={(i) => setSel({ kind: 'flight', i })} />}
         {on.quakes && <QuakeLayer quakes={quakeList} feedStale={quakesStale} selected={sel?.kind === 'quake' ? sel.i : null} onPick={(i) => setSel({ kind: 'quake', i })} />}
         {on.flights && showGaps && flights.fetchedAt != null && <CoverageLayer gaps={gaps} bbox={SA_BBOX} />}
+        {on.insar && insar.data && <InsarLayer file={insar.data.file} values={insar.data.values} dim={insarFreshness(insar.data.file, now).stale} />}
         {on.rf && rf.data?.images.slice(0, 5).map((im) => <PassImageLayer key={im.file} image={im} base={PASSES_BASE} dim={now - im.losMs > 24 * 3600_000} />)}
         {on.conj && conjPair && <ConjunctionLayer a={conjPair.a} b={conjPair.b} getTime={getTime} />}
         {selSat && <OrbitPath sat={selSat} atMs={simNow} />}
@@ -319,6 +325,7 @@ export function EarthWatch() {
           />
         )}
         {on.rf && <PassImagePanel index={rf.data} now={now} />}
+        {on.insar && insar.data && <InsarPanel data={insar.data} now={now} offline={insar.status === 'error'} />}
         <AccuracyCheck onRun={runCheck} result={check.result} busy={check.busy} message={check.message} />
       </LayerPanel>
       <ObjectHud info={info} now={now} onClose={() => setSel(null)} />

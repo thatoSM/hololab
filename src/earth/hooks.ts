@@ -5,6 +5,7 @@ import { fetchGpGroup, type GpRecord } from './data/celestrak'
 import { fetchPassImages, type PassIndex } from './rf/data'
 import { NO_CACHE_INFO, type CacheInfo } from '../pwa/offline'
 import { fetchConjunctions, type ConjFile } from './conjunction/data'
+import { fetchInsar, type InsarData } from './insar/data'
 
 export type Status = 'off' | 'loading' | 'ok' | 'error'
 
@@ -118,4 +119,10 @@ export function usePassImages(enabled: boolean) {
     const data = await fetchPassImages(signal, (c) => (cache = c))
     return { data, cache }
   })
+}
+
+const NO_INSAR: InsarData | null = null
+/** Static, historical file shipped with the app; re-checked rarely. Falls back to the stored copy offline. */
+export function useInsar(enabled: boolean) {
+  return usePoll<InsarData | null>(enabled, 6 * 3600_000, NO_INSAR, async (signal) => ({ data: await fetchInsar(signal) }))
 }
