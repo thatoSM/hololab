@@ -8,7 +8,9 @@ const BUILD = '__BUILD_ID__'
 const SHELL = `hl-shell-${BUILD}`
 const DATA = 'hl-data-v1'
 const DATA_HOSTS = ['raw.githubusercontent.com', 'earthquake.usgs.gov', 'opensky-network.org', 'api.wheretheiss.at']
-const PRECACHE = ['/manifest.webmanifest', '/icons/icon-192.png', '/icons/icon-512.png', '/textures/earth_atmos_2048.jpg', '/textures/earth_lights_2048.png']
+const PRECACHE = ['/manifest.webmanifest', '/icons/icon-192.png', '/icons/icon-512.png', '/textures/earth_atmos_2048.jpg', '/textures/earth_lights_2048.png',
+  // Small tab assets (about 1.6 MB together) so Motion Lab, InSAR and the splat sample also work offline.
+  '/insar/vaal.json', '/magnify/meta.json', '/magnify/input.mp4', '/magnify/magnified.mp4', '/splats/hololab-satellite.splat']
 const NAV_TIMEOUT_MS = 3500
 
 self.addEventListener('install', (event) => {

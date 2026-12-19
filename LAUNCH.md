@@ -32,7 +32,7 @@ If the run is red:
 What Cloudflare picks up automatically: the `functions/` folder becomes the OpenSky proxy at `/api/opensky` (one shared, cached request for all visitors, which protects OpenSky's small free allowance). Every push to `main` redeploys.
 
 ## Step 3. Environment variables
-None are required for Earth Watch itself. The optional talking guide needs one secret, see Step 3b. The only optional one is `VITE_GP_BASE`, for when you fork the repo or host the data files somewhere else. See `.env.example`. If you set it, add it in Cloudflare under **Settings > Variables and Secrets** for the Pages project and redeploy. It is public: never put secrets in a `VITE_` variable. Earth Watch itself uses no API keys.
+None are required for Earth Watch itself, and none are needed for the offline app, performance mode, splat viewer, Motion Lab, InSAR layer or KiwiSDR panel. The optional talking guide needs one secret, see Step 3b. The only other optional one is `VITE_GP_BASE`, for when you fork the repo or host the data files somewhere else. `.env.example` lists every variable the code actually reads (`VITE_GP_BASE`, `GEMINI_API_KEY`, `GEMINI_LIVE_MODEL`, `GEMINI_LIVE_VOICE`, `GEMINI_API_VERSION`). See `.env.example`. If you set it, add it in Cloudflare under **Settings > Variables and Secrets** for the Pages project and redeploy. It is public: never put secrets in a `VITE_` variable. Earth Watch itself uses no API keys.
 
 For local development: `npm ci`, then `npm run dev`, open the address it prints.
 
@@ -44,9 +44,10 @@ Note: HoloLab and StudyStash **share this key's free quota**. If the guide says 
 1. Open https://dashboard.render.com, open your StudyStash service, click **Environment** in the left menu, and copy the value of `GEMINI_API_KEY` (click the eye icon to reveal it, then the copy icon).
 2. Open https://dash.cloudflare.com > **Workers & Pages** > your **hololab** project > **Settings** > **Variables and Secrets** > **Add**.
 3. Type: **Secret**. Variable name: `GEMINI_API_KEY` (exactly this, no `VITE_`). Paste the value. Click **Deploy**.
-4. Optional plain-text variables: `GEMINI_LIVE_VOICE` (default `Puck`; others: Charon, Kore, Fenrir, Aoede, Leda, Orus, Zephyr) and `GEMINI_LIVE_MODEL` (default `gemini-3.1-flash-live-preview`; Google renames preview models, so check https://ai.google.dev/gemini-api/docs/models if the guide stops working).
+4. Optional plain-text variables: `GEMINI_API_VERSION` (default `v1beta`), `GEMINI_LIVE_VOICE` (default `Puck`; others: Charon, Kore, Fenrir, Aoede, Leda, Orus, Zephyr) and `GEMINI_LIVE_MODEL` (default `gemini-3.1-flash-live-preview`; Google renames preview models, so check https://ai.google.dev/gemini-api/docs/models if the guide stops working).
 5. Redeploy once (Deployments > latest > **Retry deployment**) so the secret is picked up.
 6. Optional, your own model: export an avatar as a GLB with ARKit blendshapes, name it `guide.glb`, put it in `public/avatar/`, commit and push. This file is optional: without it the guide shows its built-in stylised avatar labelled "AI guide". With it, the avatar is loaded from the file and the label switches to the likeness disclosure. Commit only the .glb, never face photos.
+   The guide is online-only. With no internet it shows a text "offline" message, and without `guide.glb` or the key the built-in head still shows.
 7. Test: open your site, click **TALK TO THE GUIDE**, allow the microphone, and speak. If you see "not set up on this site yet", the secret is missing or you did not redeploy.
 
 ## Step 4. Post-launch checks (5 minutes)
@@ -65,6 +66,24 @@ Open your `.pages.dev` address, hard-refresh (Ctrl+Shift+R), then check each lin
 - [ ] Click **CREDITS** and confirm the source list shows.
 - [ ] Optional: turn on "South African" satellites. These are found by name search and may be incomplete or empty; see README.
 - [ ] Optional: turn on Starlink and watch the frame rate on your PC. Report it, because nobody has measured it on real hardware yet.
+
+## Step 4b. What ships with the app (nothing to download)
+These files are in the repo and deploy with the site. Total about 1.6 MB, no data download, no extra services, no keys:
+- `public/splats/hololab-satellite.splat` (1.4 MB): sample for the **SPLAT VIEWER** tab (opt-in, GPU-capped; see `docs/splat-viewer.md`).
+- `public/magnify/` (about 35 KB): **MOTION LAB** sample, a synthetic clip (CC0). Regenerating it is optional (`docs/motion-magnification.md`). If you do, `.venv-magnify` (about 100 MB) and `magnify-data/` are safe to delete afterwards.
+- `public/insar/vaal.json` (131 KB): **InSAR** layer for the Vaal. Historical data from 2017, so the layer is labelled STALE on purpose. See `docs/insar.md`.
+- **KIWISDR** panel: links only, online only, nothing is fetched by the app. The receiver list is a hand-made snapshot (`docs/kiwisdr.md`).
+
+## Step 4c. Install and offline test (PWA)
+The service worker only runs in a built or deployed site, never under `npm run dev`. It also caches the files above. Test it locally or on the `.pages.dev` address:
+1. Open the site once while online and wait about 10 seconds. Optionally tick Starlink and open the SPLAT VIEWER, MOTION LAB and InSAR once, so their data is stored too.
+2. In Chrome or Edge click **INSTALL APP** (or the install icon in the address bar).
+3. Turn Wi-Fi off (or in DevTools, Network tab, tick Offline), then reload. The globe should still open, satellites should still move, and an amber badge should read "offline, data from <time>".
+4. Turn Wi-Fi on again.
+If you add a new data host later, put it in `DATA_HOSTS` in `public/sw.js`. Headers for the service worker and manifest are in `public/_headers` (Cloudflare reads it automatically).
+
+## Step 4d. Frame-rate test (GTX 1660 SUPER)
+Performance mode (fewer Starlinks, smaller points, 30 fps cap) switches on by itself if fps stays under 30. To measure your PC, follow [docs/frame-rate-test.md](docs/frame-rate-test.md): tick Starlink, click **RUN 30 s FRAME TEST**, **COPY RESULT**, and send me the numbers. Real GPU numbers have never been measured.
 
 ## Step 5. Housekeeping
 - Within a week, check the "CelesTrak cache" run history is green every 3 hours (Actions tab). GitHub disables scheduled workflows after 60 days without repo activity, so commit something now and then.
