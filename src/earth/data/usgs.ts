@@ -1,3 +1,4 @@
+import { cacheInfo } from '../../pwa/offline'
 import { STALE_AFTER, type Freshness } from '../freshness'
 
 /** USGS "M2.5+ past day" summary feed. Free, no key, CORS enabled, updated about every minute. */
@@ -54,5 +55,5 @@ export function quakeFreshness(fetchedAt: number | null, now: number): Freshness
 export async function fetchQuakes(signal?: AbortSignal) {
   const res = await fetch(USGS_URL, { signal })
   if (!res.ok) throw new Error(`USGS HTTP ${res.status}`)
-  return parseUsgs(await res.json())
+  return { ...parseUsgs(await res.json()), cache: cacheInfo(res) }
 }

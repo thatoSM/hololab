@@ -1,3 +1,4 @@
+import { cacheInfo, type CacheInfo } from '../../pwa/offline'
 import { expandGpFile, GP_BASE, type GpRecord } from '../data/celestrak'
 
 export const CONJ_URL = GP_BASE.replace(/\/gp$/, '/conjunctions.json')
@@ -26,9 +27,10 @@ export interface ConjFile {
   events: ConjEvent[]
 }
 
-export async function fetchConjunctions(signal?: AbortSignal): Promise<ConjFile> {
+export async function fetchConjunctions(signal?: AbortSignal, onCache?: (c: CacheInfo) => void): Promise<ConjFile> {
   const res = await fetch(CONJ_URL, { signal })
   if (!res.ok) throw new Error(`Conjunction file: HTTP ${res.status}${res.status === 404 ? ' (cache job has not run yet)' : ''}`)
+  onCache?.(cacheInfo(res))
   const j = (await res.json()) as ConjFile
   if (!Array.isArray(j.events)) throw new Error('Unexpected conjunction file')
   return j

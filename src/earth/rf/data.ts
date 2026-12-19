@@ -1,3 +1,4 @@
+import { cacheInfo, type CacheInfo } from '../../pwa/offline'
 import { GP_BASE } from '../data/celestrak'
 import type { TrackPoint } from './ribbon'
 
@@ -20,9 +21,10 @@ export interface PassIndex {
   images: PassImage[]
 }
 
-export async function fetchPassImages(signal?: AbortSignal): Promise<PassIndex> {
+export async function fetchPassImages(signal?: AbortSignal, onCache?: (c: CacheInfo) => void): Promise<PassIndex> {
   const res = await fetch(`${PASSES_BASE}/index.json`, { signal })
   if (!res.ok) throw new Error(`Ground-station images: HTTP ${res.status}${res.status === 404 ? ' (no pass published yet)' : ''}`)
+  onCache?.(cacheInfo(res))
   const j = (await res.json()) as PassIndex
   if (!Array.isArray(j.images)) throw new Error('Unexpected passes index')
   return j
