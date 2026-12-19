@@ -3,19 +3,21 @@ import { GuideAvatar, useHasGlb } from './GuideAvatar'
 import { guideLabel } from './label'
 import { LiveSession, type GuideStatus } from './liveClient'
 import { PcmPlayer } from './player'
+import { isNetworkError, isOffline, OFFLINE_MESSAGE } from './offline'
 import './guide.css'
 
-const STATUS_TEXT: Record<GuideStatus, string> = {
+const STATUS_TEXT: Record<GuideStatus | 'offline', string> = {
   idle: 'Ready',
   connecting: 'Connecting…',
   listening: 'Listening',
   speaking: 'Speaking',
   error: 'Problem',
+  offline: 'Offline',
 }
 
 export function GuidePanel() {
   const [open, setOpen] = useState(false)
-  const [status, setStatus] = useState<GuideStatus>('idle')
+  const [status, setStatus] = useState<GuideStatus | 'offline'>('idle')
   const [caption, setCaption] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [micOn, setMicOn] = useState(false)
@@ -43,6 +45,27 @@ export function GuidePanel() {
 
   useEffect(() => end, [end])
 
+  // If the network drops mid-session, stop and show the offline message instead of a silent failure.
+  const goOffline = useCallback(() => {
+    session.current?.close()
+    session.current = null
+    player.current?.close()
+    player.current = null
+    mic.current?.stream.getTracks().forEach((t) => t.stop())
+    void mic.current?.ctx.close()
+    mic.current = null
+    setAnalyser(null)
+    setMicOn(false)
+    setCaption('')
+    setError(null)
+    setStatus('offline')
+  }, [])
+
+  useEffect(() => {
+    window.addEventListener('offline', goOffline)
+    return () => window.removeEventListener('offline', goOffline)
+  }, [goOffline])
+
   const startMic = async (s: LiveSession) => {
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } })
@@ -62,6 +85,7 @@ export function GuidePanel() {
     setOpen(true)
     setError(null)
     setCaption('')
+    if (isOffline()) { goOffline(); return }
     setStatus('connecting')
     const p = new PcmPlayer()
     player.current = p
@@ -82,6 +106,7 @@ export function GuidePanel() {
       setStatus('listening')
       await startMic(s)
     } catch (e) {
+      if (isNetworkError(e) || isOffline()) { goOffline(); return }
       setError(e instanceof Error ? e.message : 'Could not start the guide.')
       setStatus('error')
     }
@@ -103,10 +128,16 @@ export function GuidePanel() {
           <div className="guide-face"><GuideAvatar analyser={analyser} hasGlb={hasGlb} /></div>
           <div className="guide-status">{STATUS_TEXT[status]}{micOn ? ' · mic on' : ''}</div>
           <div className="guide-caption" aria-live="polite">{caption || '…'}</div>
+          {status === 'offline' && (
+            <div className="guide-error" role="status">
+              {OFFLINE_MESSAGE}
+              <button className="btn" onClick={() => void start()}>TRY AGAIN</button>
+            </div>
+          )}
           {error && <div className="guide-error" role="alert">{error}</div>}
           <form onSubmit={send} className="guide-type">
-            <input value={text} onChange={(e) => setText(e.target.value)} placeholder="Or type a question" aria-label="Type to the guide" disabled={status === 'connecting' || status === 'error'} />
-            <button className="btn" type="submit" disabled={status === 'connecting' || status === 'error'}>SEND</button>
+            <input value={text} onChange={(e) => setText(e.target.value)} placeholder="Or type a question" aria-label="Type to the guide" disabled={status === 'connecting' || status === 'error' || status === 'offline'} />
+            <button className="btn" type="submit" disabled={status === 'connecting' || status === 'error' || status === 'offline'}>SEND</button>
           </form>
           <button className="btn" onClick={end}>END</button>
           <p className="hint">{guideLabel(hasGlb)}</p>
