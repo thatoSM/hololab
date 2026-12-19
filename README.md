@@ -48,7 +48,7 @@ The camera starts centred over Sebokeng (button: Reset view). Flights are reques
 ## Performance
 Satellite positions for each group are computed by SGP4 in a Web Worker (`src/earth/sat/worker.ts`) and drawn as one point-sprite draw call per group (a single draw call, not an InstancedMesh; sprites are cheaper than instanced quads for dots this small). The main thread only copies a Float32Array.
 
-Measured: `node scripts/bench-propagate.mjs 8000` (synthetic Starlink-like orbits, 4-core cloud VM, Node 22.23) took a median **4.5 ms** and a worst of 7.0 ms per tick for 8000 satellites, i.e. about 0.5% of a 60 fps frame budget even if it ran on the main thread. **Not measured:** actual frame rate on a GTX 1660 SUPER (no GPU in the build environment). Please check the 60 fps target with all Starlinks on your machine and report back.
+Measured: `node scripts/bench-propagate.mjs 8000` (synthetic Starlink-like orbits, 4-core cloud VM, Node 22.23) took a median **4.5 ms** and a worst of 7.0 ms per tick for 8000 satellites, i.e. about 0.5% of a 60 fps frame budget even if it ran on the main thread. **Not measured:** actual frame rate on a GTX 1660 SUPER (no GPU in the build environment). Run the in-app frame test described in [docs/frame-rate-test.md](docs/frame-rate-test.md) and report back.
 
 Low-data mode (toggle in the layer panel; switches on automatically when the browser reports Save-Data or a 2G connection): Starlink disabled, flight polling 10 min, quakes 15 min, element refresh 60 min, pixel ratio 1, slower redraw.
 
