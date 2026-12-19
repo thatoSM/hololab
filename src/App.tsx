@@ -3,6 +3,7 @@ import { Inspector } from './inspector/Inspector'
 import { satelliteParts } from './models/satelliteParts'
 import { EarthWatch } from './earth/EarthWatch'
 import { Credits } from './earth/ui/Credits'
+import { KiwiPanel } from './kiwi/KiwiPanel'
 import { ErrorBoundary } from './ErrorBoundary'
 import { GuidePanel } from './guide/GuidePanel'
 
@@ -15,6 +16,7 @@ export function App() {
       <nav className="tabs">
         <button className={tab === 'earth' ? 'active' : ''} onClick={() => setTab('earth')}>EARTH WATCH</button>
         <button className={tab === 'inspector' ? 'active' : ''} onClick={() => setTab('inspector')}>SATELLITE INSPECTOR</button>
+        <KiwiPanel />
         <Credits />
       </nav>
       <ErrorBoundary><GuidePanel /></ErrorBoundary>
