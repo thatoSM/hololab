@@ -1,0 +1,6 @@
+.magnify { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 16px 16px 56px; overflow: auto; }
+.magnify-panel { position: static; max-width: 720px; width: 100%; }
+.magnify-videos { display: flex; gap: 12px; margin-bottom: 10px; }
+.magnify-videos figure { margin: 0; flex: 1; min-width: 0; }
+.magnify-videos video { width: 100%; image-rendering: pixelated; border: 1px solid rgba(0, 229, 255, 0.45); background: #000; }
+.magnify-videos figcaption { font-size: 11px; letter-spacing: 0.15em; text-align: center; margin-top: 4px; }

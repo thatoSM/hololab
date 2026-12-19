@@ -5,3 +5,7 @@ dist
 
 !.env.example
 .dev.vars
+
+# Motion magnification: bulk output (delete this folder any time)
+magnify-data/
+__pycache__/
