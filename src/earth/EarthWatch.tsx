@@ -4,6 +4,9 @@ import { Html, OrbitControls, Stars } from '@react-three/drei'
 import * as THREE from 'three'
 import { Globe } from './scene/Globe'
 import { PassImageLayer, ConjunctionLayer, CoverageLayer, FlightLayer, OrbitPath, QuakeLayer, SatLayer } from './scene/layers'
+import { FpsCounter, PerfPanel } from './perf/PerfPanel'
+import { FrameLimiter, GpuInfo, PerfProbe } from './perf/PerfProbe'
+import { capRecords, PERF, PerfStore } from './perf/perf'
 import { PASSES_BASE } from './rf/data'
 import { objectRecord } from './conjunction/data'
 import { accumulateCoverage, gapCells } from './data/coverage'
@@ -41,6 +44,11 @@ export function EarthWatch() {
     const c = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection
     return Boolean(c?.saveData) || c?.effectiveType === '2g' || c?.effectiveType === 'slow-2g'
   })
+  // Performance mode: manual toggle, or switched on automatically when fps stays under 30. Auto never fights a manual "off".
+  const [perfStore] = useState(() => new PerfStore())
+  const [perf, setPerf] = useState(false)
+  const [perfAuto, setPerfAuto] = useState(false)
+  const perfOptOut = useRef(false)
   const [on, setOn] = useState<Record<string, boolean>>({ stations: true, starlink: false, weather: false, sa: false, flights: true, quakes: true, conj: true, rf: true })
   const [sel, setSel] = useState<Sel>(null)
   const [showGaps, setShowGaps] = useState(true)
@@ -60,6 +68,25 @@ export function EarthWatch() {
     weather: useSatGroup('weather', on.weather, lowData),
     sa: useSatGroup('sa', on.sa, lowData),
   }
+  const gpuName = useRef('unknown')
+  const starlinkShown = useMemo(() => (perf ? capRecords(gp.starlink.data, PERF.starlinkCap) : gp.starlink.data), [perf, gp.starlink.data])
+  const satData = { stations: gp.stations.data, starlink: starlinkShown, weather: gp.weather.data, sa: gp.sa.data }
+  useEffect(() => {
+    perfStore.setContext(() => ({
+      starlinkShown: on.starlink ? starlinkShown.length : 0,
+      starlinkTotal: gp.starlink.data.length,
+      perfMode: perf,
+      pixelRatio: lowData || perf ? 1 : Math.min(window.devicePixelRatio, 2),
+      gpu: gpuName.current,
+    }))
+  })
+  const setPerfMode = useCallback((next: boolean, auto: boolean) => {
+    setPerf(next)
+    setPerfAuto(next && auto)
+    if (!auto) perfOptOut.current = !next
+    // Starlink indices change when the cap changes, so a selected Starlink would point at a different satellite.
+    setSel((s) => (s?.kind === 'sat' && s.gid === 'starlink' ? null : s))
+  }, [])
 
   // Coverage is accumulated per session: a cell leaves the gap list once any aircraft has been reported in it.
   useEffect(() => {
@@ -105,10 +132,10 @@ export function EarthWatch() {
   const sunDir = useMemo(() => sunDirection(new Date(Math.floor(simNow / 5000) * 5000)), [simNow])
   const selSat = useMemo(() => {
     if (sel?.kind !== 'sat') return null
-    const rec = gp[sel.gid as keyof typeof gp].data[sel.i]
+    const rec = satData[sel.gid as keyof typeof satData][sel.i]
     return rec ? buildSat(rec) : null
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [sel, gp.stations.data, gp.starlink.data, gp.weather.data, gp.sa.data])
+  }, [sel, gp.stations.data, starlinkShown, gp.weather.data, gp.sa.data])
 
   const quakesStale = quakeFreshness(quakes.fetchedAt, now).stale
   const flightsStale = flights.fetchedAt == null || now - flights.fetchedAt > 10 * 60_000
@@ -117,9 +144,9 @@ export function EarthWatch() {
     ...SAT_GROUPS.map((g) => {
       const f = gp[g.id as keyof typeof gp]
       return {
-        id: g.id, label: g.label, color: g.color, on: on[g.id], status: f.status, updatedAt: f.cacheTime, count: f.data.length,
+        id: g.id, label: g.label, color: g.color, on: on[g.id], status: f.status, updatedAt: f.cacheTime, count: satData[g.id as keyof typeof satData].length,
         error: f.error, stale: gpStale(f.cacheTime, now),
-        note: g.id === 'sa' ? 'Name-based lookup; may be incomplete' : undefined,
+        note: g.id === 'sa' ? 'Name-based lookup; may be incomplete' : g.id === 'starlink' && perf && f.data.length > starlinkShown.length ? `Performance mode: showing ${starlinkShown.length} of ${f.data.length}` : undefined,
       } satisfies LayerRow
     }),
     { id: 'flights', label: 'Flights (OpenSky)', color: '#ffb000', on: on.flights, status: flights.status, updatedAt: flights.fetchedAt, count: flights.data.length, error: flights.error, stale: flightsStale },
@@ -201,9 +228,12 @@ export function EarthWatch() {
 
   return (
     <div className="earth">
-      <Canvas camera={{ position: startCam.toArray(), fov: 40, near: 0.01, far: 200 }} dpr={lowData ? [1, 1] : [1, 2]} onPointerMissed={() => setSel(null)}>
+      <Canvas camera={{ position: startCam.toArray(), fov: 40, near: 0.01, far: 200 }} dpr={lowData || perf ? [1, 1] : [1, 2]} frameloop={perf ? 'demand' : 'always'} onPointerMissed={() => setSel(null)}>
         <color attach="background" args={['#02060d']} />
-        <Stars radius={90} depth={40} count={2500} factor={3} fade />
+        <PerfProbe store={perfStore} autoEnabled={!perf && !perfOptOut.current} onAuto={() => setPerfMode(true, true)} />
+        <GpuInfo onGpu={(n) => (gpuName.current = n)} />
+        {perf && <FrameLimiter />}
+        <Stars radius={90} depth={40} count={perf ? 800 : 2500} factor={3} fade />
         <Suspense fallback={null}>
           <Globe sunDir={sunDir} onClick={() => setSel(null)} />
         </Suspense>
@@ -214,8 +244,9 @@ export function EarthWatch() {
           on[g.id] ? (
             <SatLayer
               key={g.id}
-              records={gp[g.id as keyof typeof gp].data}
-              lowData={lowData}
+              records={satData[g.id as keyof typeof satData]}
+              lowData={lowData || perf}
+              pointScale={perf ? PERF.pointScale : 1}
               color={g.color}
               cacheStale={gpStale(gp[g.id as keyof typeof gp].cacheTime, now)}
               getTime={getTime}
@@ -233,6 +264,7 @@ export function EarthWatch() {
         <OrbitControls ref={controls} enablePan={false} minDistance={1.12} maxDistance={12} rotateSpeed={0.5} zoomSpeed={0.7} />
       </Canvas>
       <HealthBar chips={chips} />
+      <FpsCounter store={perfStore} perf={perf} auto={perfAuto} />
       <LayerPanel
         rows={rows}
         onToggle={(id) => !(lowData && id === 'starlink') && setOn((o) => ({ ...o, [id]: !o[id] }))}
@@ -248,6 +280,7 @@ export function EarthWatch() {
           <span className="lname">Flight coverage gaps</span>
           <span className="lmeta">Amber = no aircraft reported there yet this session ({gaps.length} cells). Could be empty sky or no ADS-B receivers nearby; OpenSky cannot tell which. Oceans and remote land are usually under-covered. Dashed box = area we query.</span>
         </label>
+        <PerfPanel store={perfStore} perf={perf} auto={perfAuto} onToggle={() => setPerfMode(!perf, false)} starlinkOn={on.starlink} starlinkTotal={gp.starlink.data.length} />
         <button
           className="btn reset"
           onClick={() => {

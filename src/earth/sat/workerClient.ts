@@ -12,7 +12,7 @@ export class SatWorkerClient {
   lastMs = 0
   ready = false
 
-  constructor(records: GpRecord[]) {
+  constructor(records: readonly GpRecord[]) {
     this.worker = new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' })
     this.worker.onmessage = (e: MessageEvent<WorkerOut>) => {
       const m = e.data
