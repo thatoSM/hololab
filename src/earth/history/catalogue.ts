@@ -68,9 +68,19 @@ export function onePerPass(scenes: Scene[]): Scene[] {
   return out.sort((a, b) => b.timeMs - a.timeMs)
 }
 
-/** The scene taken during the pass of `norad` peaking at `timeMs`, if any. */
+/**
+ * The scene taken during the pass of `norad` peaking at `timeMs`, if any.
+ * A Sentinel-2 catalogue time is when the whole imaging run started, which on real data over South Africa was
+ * about 25 minutes before the satellite was overhead. Landsat times are those of the scene itself.
+ * One orbit is about 100 minutes, so the wider window cannot reach a second pass.
+ */
 export function sceneFor(scenes: Scene[], norad: number, timeMs: number): Scene | null {
-  return scenes.find((s) => s.norad === norad && Math.abs(s.timeMs - timeMs) < 10 * 60_000) ?? null
+  return (
+    scenes.find((s) => {
+      const lagMs = timeMs - s.timeMs
+      return s.norad === norad && lagMs > -10 * 60_000 && lagMs < (s.platform.startsWith('sentinel') ? 45 : 10) * 60_000
+    }) ?? null
+  )
 }
 
 export async function searchScenes(lat: number, lon: number, fromMs: number, toMs: number, signal?: AbortSignal): Promise<Scene[]> {

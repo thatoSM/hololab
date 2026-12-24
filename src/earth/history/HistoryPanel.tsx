@@ -15,7 +15,7 @@ function Picture({ scene, now }: { scene: Scene; now: number }) {
         <img src={scene.previewUrl} alt={`${scene.platform} picture taken ${sast.format(scene.timeMs)} SAST`} loading="lazy" />
       </a>
       <figcaption className="hint">
-        <b>{scene.platform.toUpperCase()}</b> · {sast.format(scene.timeMs)} SAST · {formatAge(now - scene.timeMs)}
+        <b>{scene.platform.toUpperCase()}</b> · {sentinel ? 'imaging run started ' : ''}{sast.format(scene.timeMs)} SAST · {formatAge(now - scene.timeMs)}
         <br />
         Cloud cover {scene.cloudPct == null ? 'not given' : `${Math.round(scene.cloudPct)}%`} (for the whole satellite scene, not just this square)
         <br />

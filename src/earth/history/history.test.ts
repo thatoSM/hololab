@@ -65,6 +65,13 @@ describe('picture catalogue', () => {
     expect(sceneFor(scenes, 42063, Date.parse('2026-12-20T08:03:00Z'))?.id).toBe('b')
     expect(sceneFor(scenes, 40697, Date.parse('2026-12-20T08:00:00Z'))).toBeNull()
   })
+  it('matches a Sentinel-2 pass that peaks well after the imaging run started', () => {
+    // Real case: S2A item of 2026-12-23, computed overhead 1494 s after the catalogue time.
+    const scenes = parseScenes({ features: [item('s', 'sentinel-2a', '2026-12-23T07:52:41Z', 1), item('l', 'landsat-9', '2026-12-11T08:02:32Z', 13, 'landsat-c2-l2')] }, -26.59, 27.84)
+    expect(sceneFor(scenes, 40697, Date.parse('2026-12-23T08:17:35Z'))?.id).toBe('s')
+    expect(sceneFor(scenes, 40697, Date.parse('2026-12-23T09:58:00Z'))).toBeNull()
+    expect(sceneFor(scenes, 49260, Date.parse('2026-12-11T08:27:00Z'))).toBeNull()
+  })
   it('asks for a square around the clicked place', () => {
     const url = cropUrl('sentinel-2-l2a', 'b', -26.59, 27.84)
     expect(url).toContain('/bbox/27.7897,-26.6350,27.8903,-26.5450/512x512.png?collection=sentinel-2-l2a&item=b&')
