@@ -17,7 +17,7 @@ function Picture({ scene, now }: { scene: Scene; now: number }) {
       <figcaption className="hint">
         <b>{scene.platform.toUpperCase()}</b> · {sast.format(scene.timeMs)} SAST · {formatAge(now - scene.timeMs)}
         <br />
-        Cloud cover {scene.cloudPct == null ? 'not given' : `${Math.round(scene.cloudPct)}%`} (whole picture)
+        Cloud cover {scene.cloudPct == null ? 'not given' : `${Math.round(scene.cloudPct)}%`} (for the whole satellite scene, not just this square)
         <br />
         {sentinel ? `Contains modified Copernicus Sentinel data ${year}` : 'Landsat courtesy of the U.S. Geological Survey'} · via Microsoft Planetary Computer
       </figcaption>
@@ -53,6 +53,8 @@ function Results({ history, now }: { history: History; now: number }) {
       {scenes?.length === 0 && !history.sceneError && <div className="hint">No Sentinel-2 or Landsat picture of this place in the last {HISTORY_DAYS} days.</div>}
       {scenes?.map((s) => <Picture key={s.id} scene={s} now={now} />)}
 
+      {scenes != null && !history.sceneError && <div className="hint">Each picture is about 10 km across, centred on your click. Landsat pictures usually reach the catalogue a week or more late, so recent Landsat passes may show none yet.</div>}
+
       <h3>SATELLITES</h3>
       {sats == null && <div className="hint">Working out the orbits…</div>}
       {history.satError && <div className="hint warn">{history.satError}</div>}
@@ -78,7 +80,7 @@ function Results({ history, now }: { history: History; now: number }) {
               {[...s.passes].reverse().map((p) => (
                 <li key={p.timeMs} className="hint">
                   {sast.format(p.timeMs)} SAST · {Math.round(p.maxElDeg)}° high
-                  {imaging && scenes && !history.sceneError && (sceneFor(scenes, s.norad, p.timeMs) ? ' · picture above' : ' · no picture')}
+                  {imaging && scenes && !history.sceneError && (sceneFor(scenes, s.norad, p.timeMs) ? ' · picture above' : ' · no picture found')}
                 </li>
               ))}
             </ul>

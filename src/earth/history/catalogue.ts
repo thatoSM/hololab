@@ -12,6 +12,22 @@ export const PLATFORM_NORAD: Record<string, number> = {
 }
 export const IMAGING_NORAD = new Set(Object.values(PLATFORM_NORAD))
 
+const DATA_URL = 'https://planetarycomputer.microsoft.com/api/data/v1/item/bbox'
+/** Half the side of the cropped picture, in degrees of latitude (about 5 km). */
+const HALF_DEG = 0.045
+/** How each collection is turned into a natural-colour picture by the Planetary Computer tiler. */
+const RENDER: Record<string, string> = {
+  'sentinel-2-l2a': 'assets=visual&asset_bidx=visual%7C1%2C2%2C3&nodata=0',
+  'landsat-c2-l2': 'assets=red&assets=green&assets=blue&color_formula=gamma+RGB+2.7%2C+saturation+1.5%2C+sigmoidal+RGB+15+0.55&nodata=0',
+}
+
+/** A roughly 10 km square picture centred on the place. */
+export function cropUrl(collection: string, itemId: string, lat: number, lon: number): string {
+  const dLon = HALF_DEG / Math.max(0.1, Math.cos((lat * Math.PI) / 180))
+  const box = [lon - dLon, lat - HALF_DEG, lon + dLon, lat + HALF_DEG].map((v) => v.toFixed(4)).join(',')
+  return `${DATA_URL}/${box}/512x512.png?collection=${collection}&item=${encodeURIComponent(itemId)}&${RENDER[collection]}`
+}
+
 export interface Scene {
   id: string
   platform: string
@@ -24,21 +40,21 @@ export interface Scene {
 
 interface StacItem {
   id?: unknown
+  collection?: unknown
   properties?: { datetime?: unknown; platform?: unknown; 'eo:cloud_cover'?: unknown }
-  assets?: { rendered_preview?: { href?: unknown } }
 }
 
-export function parseScenes(json: unknown): Scene[] {
+export function parseScenes(json: unknown, lat: number, lon: number): Scene[] {
   const features = (json as { features?: unknown })?.features
   if (!Array.isArray(features)) throw new Error('Unexpected catalogue reply')
   const out: Scene[] = []
   for (const f of features as StacItem[]) {
     const platform = String(f.properties?.platform ?? '').toLowerCase()
     const timeMs = Date.parse(String(f.properties?.datetime ?? ''))
-    const href = f.assets?.rendered_preview?.href
-    if (!platform || !Number.isFinite(timeMs) || typeof href !== 'string' || !href.startsWith('https://')) continue
+    const collection = String(f.collection ?? '')
+    if (!platform || !Number.isFinite(timeMs) || typeof f.id !== 'string' || !Object.hasOwn(RENDER, collection)) continue
     const cloud = f.properties?.['eo:cloud_cover']
-    out.push({ id: String(f.id), platform, norad: PLATFORM_NORAD[platform] ?? null, timeMs, cloudPct: typeof cloud === 'number' ? cloud : null, previewUrl: href })
+    out.push({ id: f.id, platform, norad: PLATFORM_NORAD[platform] ?? null, timeMs, cloudPct: typeof cloud === 'number' ? cloud : null, previewUrl: cropUrl(collection, f.id, lat, lon) })
   }
   return out
 }
@@ -70,5 +86,5 @@ export async function searchScenes(lat: number, lon: number, fromMs: number, toM
     }),
   })
   if (!res.ok) throw new Error(`Picture catalogue: HTTP ${res.status}`)
-  return onePerPass(parseScenes(await res.json()))
+  return onePerPass(parseScenes(await res.json(), lat, lon))
 }

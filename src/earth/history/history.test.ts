@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { findOverflights, MIN_OVERHEAD_DEG } from './overflights'
-import { onePerPass, parseScenes, sceneFor } from './catalogue'
+import { cropUrl, onePerPass, parseScenes, sceneFor } from './catalogue'
 import { expandGpFile, GP_FIELDS, ommToRow } from '../data/celestrak'
 import { buildSat, stateAt } from '../sat/propagate'
 
@@ -45,27 +45,31 @@ describe('overflights', () => {
 })
 
 describe('picture catalogue', () => {
-  const item = (id: string, platform: string, datetime: string, cloud: number, href = 'https://example.test/p.png') => ({
+  const item = (id: string, platform: string, datetime: string, cloud: number, collection = 'sentinel-2-l2a') => ({
     id,
+    collection,
     properties: { platform, datetime, 'eo:cloud_cover': cloud },
-    assets: { rendered_preview: { href } },
   })
   const json = {
     features: [
       item('a', 'Sentinel-2B', '2026-12-20T08:00:00Z', 60),
       item('b', 'Sentinel-2B', '2026-12-20T08:00:20Z', 5),
-      item('c', 'landsat-9', '2026-12-18T07:40:00Z', 12),
-      item('d', 'landsat-9', '2026-12-17T07:40:00Z', 1, 'javascript:alert(1)'),
+      item('c', 'landsat-9', '2026-12-18T07:40:00Z', 12, 'landsat-c2-l2'),
+      item('d', 'landsat-9', '2026-12-17T07:40:00Z', 1, 'something-else'),
     ],
   }
 
   it('keeps one picture per pass, the least cloudy, newest first', () => {
-    const scenes = onePerPass(parseScenes(json))
+    const scenes = onePerPass(parseScenes(json, -26.59, 27.84))
     expect(scenes.map((s) => s.id)).toEqual(['b', 'c'])
     expect(sceneFor(scenes, 42063, Date.parse('2026-12-20T08:03:00Z'))?.id).toBe('b')
     expect(sceneFor(scenes, 40697, Date.parse('2026-12-20T08:00:00Z'))).toBeNull()
   })
+  it('asks for a square around the clicked place', () => {
+    const url = cropUrl('sentinel-2-l2a', 'b', -26.59, 27.84)
+    expect(url).toContain('/bbox/27.7897,-26.6350,27.8903,-26.5450/512x512.png?collection=sentinel-2-l2a&item=b&')
+  })
   it('rejects a reply that is not a catalogue page', () => {
-    expect(() => parseScenes({})).toThrow()
+    expect(() => parseScenes({}, 0, 0)).toThrow()
   })
 })
