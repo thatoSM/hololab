@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { formatAge, formatKm, type Freshness, ageMs } from '../freshness'
 import type { Status } from '../hooks'
+import { SGP4_VERIFIED } from '../sat/sgp4ver/result'
 
 export interface LayerRow {
   id: string
@@ -160,6 +161,9 @@ export function AccuracyCheck({ onRun, result, busy, message }: { onRun: () => v
           Predicted vs live ISS: <b>{result.errKm.toFixed(3)} km</b> (element age {result.tleAgeH.toFixed(1)} h). Live position from api.wheretheiss.at.
         </div>
       )}
+      <div className="hint">
+        Orbit maths vs the <a href="https://celestrak.org/publications/AIAA/2006-6753/" target="_blank" rel="noreferrer">published SGP4 test values</a>: worst error <b>{SGP4_VERIFIED.worstPositionMm} mm</b> (satellite {SGP4_VERIFIED.worstNorad}; {SGP4_VERIFIED.states} positions, {SGP4_VERIFIED.satellites} satellites). This tests the maths only, not how good a day-old element set is.
+      </div>
     </div>
   )
 }
