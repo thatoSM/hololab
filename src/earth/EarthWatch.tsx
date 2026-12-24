@@ -26,6 +26,10 @@ import { OfflineBadge } from '../pwa/OfflineBadge'
 import { useOnline } from '../pwa/hooks'
 import { buildSat, satFreshness, stateAt } from './sat/propagate'
 import { PassInfo } from './ui/PassInfo'
+import { ViewTracker, WebcamPins } from './webcams/WebcamLayer'
+import { WebcamPanel, WebcamPlayer } from './webcams/WebcamPanel'
+import { useWebcams } from './webcams/useWebcams'
+import { CITY_DIST, MIN_DIST, type View, type Webcam } from './webcams/data'
 import './earth.css'
 
 type Sel = { kind: 'sat'; gid: string; i: number } | { kind: 'flight'; i: number } | { kind: 'quake'; i: number } | null
@@ -54,7 +58,7 @@ export function EarthWatch() {
   const [perf, setPerf] = useState(false)
   const [perfAuto, setPerfAuto] = useState(false)
   const perfOptOut = useRef(false)
-  const [on, setOn] = useState<Record<string, boolean>>({ stations: true, starlink: false, weather: false, sa: false, flights: true, quakes: true, conj: true, rf: true, insar: false })
+  const [on, setOn] = useState<Record<string, boolean>>({ stations: true, starlink: false, weather: false, sa: false, flights: true, quakes: true, conj: true, rf: true, insar: false, webcams: false })
   const [sel, setSel] = useState<Sel>(null)
   const [showGaps, setShowGaps] = useState(true)
   const [conjSel, setConjSel] = useState<number | null>(null)
@@ -68,6 +72,24 @@ export function EarthWatch() {
   const rf = usePassImages(on.rf)
   const insar = useInsar(on.insar)
   const flights = useFlights(on.flights, lowData)
+  const [camView, setCamView] = useState<View | null>(null)
+  const camDist = useRef(3.4)
+  const onCamDist = useCallback((d: number) => (camDist.current = d), [])
+  const webcams = useWebcams(on.webcams, camView)
+  const [playing, setPlaying] = useState<Webcam | null>(null)
+  const closePlayer = useCallback(() => setPlaying(null), [])
+  const flyTo = (lat: number, lon: number, dist: number) => {
+    const c = controls.current
+    if (!c) return
+    c.object.position.set(...latLonToScene(lat, lon)).multiplyScalar(dist)
+    c.target.set(0, 0, 0)
+    c.update()
+  }
+  // A cluster pin zooms in; a single camera (or a cluster at the closest zoom) opens the player.
+  const pickCam = (c: Webcam) => {
+    if (c.clusterSize > 1 && camDist.current > MIN_DIST + 0.001) flyTo(c.lat, c.lon, Math.max(MIN_DIST, 1 + (camDist.current - 1) / 3))
+    else setPlaying(c)
+  }
   const gp = {
     stations: useSatGroup('stations', on.stations, lowData),
     starlink: useSatGroup('starlink', on.starlink && !lowData, lowData),
@@ -171,6 +193,7 @@ export function EarthWatch() {
     { id: 'conj', label: 'Close approaches (24 h)', color: '#ff2d2d', on: on.conj, status: conj.status, updatedAt: conj.data ? Date.parse(conj.data.generatedAt) : null, count: conj.data?.events.length ?? 0, error: conj.error, stale: conj.data ? now - Date.parse(conj.data.generatedAt) > 12 * 3600_000 : false },
     { id: 'rf', label: 'Weather images (own receiver)', color: '#b388ff', on: on.rf, status: rf.status, updatedAt: rf.data ? Date.parse(rf.data.updatedAt) : null, count: rf.data?.images.length ?? 0, error: rf.error, stale: false },
     { id: 'insar', label: 'Ground movement (InSAR, 2017)', color: '#1e8cff', on: on.insar, status: insar.status, updatedAt: insar.data ? Date.parse(insar.data.file.secondaryDate) : null, count: insar.data ? 1 : 0, error: insar.error, stale: insar.data ? insarFreshness(insar.data.file, now).stale : false, note: 'Opt-in. Historical: one 2017 image pair, Vaal area only' },
+    { id: 'webcams', label: 'Public webcams (Windy)', color: '#3dff9a', on: on.webcams, status: webcams.status, updatedAt: webcams.fetchedAt, count: webcams.data.length, error: null, stale: false, note: 'Opt-in. Loads only the area in view' },
     { id: 'quakes', label: 'Earthquakes (USGS)', color: '#ff3b5c', on: on.quakes, status: quakes.status, updatedAt: quakes.fetchedAt, count: quakes.data.length, error: quakes.error, stale: quakesStale },
   ]
 
@@ -279,6 +302,8 @@ export function EarthWatch() {
         {on.flights && showGaps && flights.fetchedAt != null && <CoverageLayer gaps={gaps} bbox={SA_BBOX} />}
         {on.insar && insar.data && <InsarLayer file={insar.data.file} values={insar.data.values} dim={insarFreshness(insar.data.file, now).stale} />}
         {on.rf && rf.data?.images.slice(0, 5).map((im) => <PassImageLayer key={im.file} image={im} base={PASSES_BASE} dim={now - im.losMs > 24 * 3600_000} />)}
+        {on.webcams && <ViewTracker controls={controls} onView={setCamView} onDist={onCamDist} />}
+        {on.webcams && <WebcamPins cams={webcams.data} now={now} onPick={pickCam} />}
         {on.conj && conjPair && <ConjunctionLayer a={conjPair.a} b={conjPair.b} getTime={getTime} />}
         {selSat && <OrbitPath sat={selSat} atMs={simNow} />}
         <OrbitControls ref={controls} enablePan={false} minDistance={1.12} maxDistance={12} rotateSpeed={0.5} zoomSpeed={0.7} />
@@ -312,6 +337,7 @@ export function EarthWatch() {
         >
           RESET VIEW · SOUTHERN AFRICA
         </button>
+        {on.webcams && <WebcamPanel feed={webcams} view={camView} now={now} onCity={(lat, lon) => flyTo(lat, lon, CITY_DIST)} onOpen={setPlaying} />}
         {on.conj && (
           <ConjunctionPanel
             file={conj.data}
@@ -328,6 +354,7 @@ export function EarthWatch() {
         {on.insar && insar.data && <InsarPanel data={insar.data} now={now} offline={insar.status === 'error'} />}
         <AccuracyCheck onRun={runCheck} result={check.result} busy={check.busy} message={check.message} />
       </LayerPanel>
+      {on.webcams && playing && <WebcamPlayer cam={webcams.data.find((c) => c.id === playing.id) ?? playing} now={now} onClose={closePlayer} />}
       <ObjectHud info={info} now={now} onClose={() => setSel(null)} />
       <TimeBar simNow={simNow} offsetMin={offsetMin} onOffset={setOffsetMin} />
     </div>

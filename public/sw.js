@@ -40,7 +40,7 @@ self.addEventListener('activate', (event) => {
   )
 })
 
-const isData = (url) => DATA_HOSTS.includes(url.hostname) || (url.origin === self.location.origin && url.pathname.startsWith('/api/') && url.pathname !== '/api/live-token')
+const isData = (url) => DATA_HOSTS.includes(url.hostname) || (url.origin === self.location.origin && url.pathname.startsWith('/api/') && url.pathname !== '/api/live-token' && url.pathname !== '/api/webcams')
 
 async function dataFirst(request) {
   const cache = await caches.open(DATA)
@@ -92,5 +92,5 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(request.url)
   if (request.mode === 'navigate' && url.origin === self.location.origin) return void event.respondWith(navigate(request))
   if (isData(url)) return void event.respondWith(dataFirst(request))
-  if (url.origin === self.location.origin) return void event.respondWith(cacheFirst(request))
+  if (url.origin === self.location.origin && url.pathname !== '/api/webcams') return void event.respondWith(cacheFirst(request))
 })
