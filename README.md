@@ -70,6 +70,8 @@ Opt-in layer from the Windy Webcams API (free tier, needs a free key stored serv
 Bottom bar, -24 h to +24 h. Satellites, the terminator and passes follow it. Flights are live-only and hidden while shifted; quakes in the past are filtered to those that had already happened. The estimated error in the HUD grows with distance from the element-set epoch.
 
 ## Accuracy log
+Orbit maths: satellite.js 7.2.0 against the published SGP4 verification values (AIAA 2006-6753, WGS-72): worst position error 0.117 mm over 666 states of 33 satellites (`src/earth/sat/sgp4ver/`, checked by `npm test`). This says nothing about element-set accuracy.
+
 Run `NODE_USE_ENV_PROXY=1 node scripts/accuracy-check.mjs` (the env var only matters behind a proxy). The app also has a "Compare ISS to live" button in the layer panel.
 
 | Date (UTC) | What was compared | Samples | Measured error | Notes |
