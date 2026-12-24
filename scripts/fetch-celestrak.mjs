@@ -14,6 +14,8 @@ const GROUPS = [
   { id: 'stations', queries: ['GROUP=stations'] },
   { id: 'starlink', queries: ['GROUP=starlink'] },
   { id: 'weather', queries: ['GROUP=weather'] },
+  // Earth-observation satellites for "What passed over here?". The CATNR queries make sure Sentinel-2A/B/C and Landsat 8/9 are in.
+  { id: 'resource', queries: ['GROUP=resource', ...[40697, 42063, 60989, 39084, 49260].map((n) => `CATNR=${n}`)] },
   { id: 'active', queries: ['GROUP=active'] },
   // Debris catalogues (names per CelesTrak's supplemental/debris lists; unverified from this build environment).
   { id: 'debris', queries: ['GROUP=cosmos-1408-debris', 'GROUP=fengyun-1c-debris', 'GROUP=iridium-33-debris', 'GROUP=cosmos-2251-debris'] },

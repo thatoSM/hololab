@@ -16,7 +16,9 @@ import { usePassImages, useConjunctions, useFlights, useInsar, useNow, useQuakes
 import { InsarLayer } from './insar/InsarLayer'
 import { InsarPanel } from './insar/InsarPanel'
 import { insarFreshness } from './insar/grid'
-import { latLonToScene, OBSERVER } from './geo'
+import { latLonToScene, sceneToLatLon, OBSERVER } from './geo'
+import { HistoryPanel } from './history/HistoryPanel'
+import { useHistory, type Place } from './history/useHistory'
 import { sunDirection } from './sun'
 import { SAT_GROUPS, gpStale } from './data/celestrak'
 import { deadReckon, flightFreshness, SA_BBOX } from './data/opensky'
@@ -62,6 +64,10 @@ export function EarthWatch() {
   const [sel, setSel] = useState<Sel>(null)
   const [showGaps, setShowGaps] = useState(true)
   const [conjSel, setConjSel] = useState<number | null>(null)
+  // "What passed over here?": armed, then the next globe clicks pick the place.
+  const [asking, setAsking] = useState(false)
+  const [place, setPlace] = useState<Place | null>(null)
+  const history = useHistory(asking ? place : null)
   const controls = useRef<ElementRef<typeof OrbitControls>>(null)
   const seen = useRef(new Set<string>())
   const [gaps, setGaps] = useState(() => gapCells(seen.current))
@@ -277,7 +283,13 @@ export function EarthWatch() {
         {perf && <FrameLimiter />}
         <Stars radius={90} depth={40} count={perf ? 800 : 2500} factor={3} fade />
         <Suspense fallback={null}>
-          <Globe sunDir={sunDir} onClick={() => setSel(null)} />
+          <Globe
+            sunDir={sunDir}
+            onClick={(p, dragPx) => {
+              setSel(null)
+              if (asking && dragPx < 5) setPlace(sceneToLatLon(p.x, p.y, p.z))
+            }}
+          />
         </Suspense>
         <Html position={home} center zIndexRange={[5, 0]} style={{ pointerEvents: 'none' }}>
           <div className="pin"><i />{OBSERVER.name}</div>
@@ -296,6 +308,12 @@ export function EarthWatch() {
               onPick={(i) => setSel({ kind: 'sat', gid: g.id, i })}
             />
           ) : null,
+        )}
+        {asking && place && (
+          <mesh position={latLonToScene(place.lat, place.lon, 20)}>
+            <sphereGeometry args={[0.008, 12, 12]} />
+            <meshBasicMaterial color="#ffffff" />
+          </mesh>
         )}
         {on.flights && offsetMin === 0 && <FlightLayer flights={flights.data} feedStale={flightsStale} getTime={getTime} selected={sel?.kind === 'flight' ? sel.i : null} onPick={(i) => setSel({ kind: 'flight', i })} />}
         {on.quakes && <QuakeLayer quakes={quakeList} feedStale={quakesStale} selected={sel?.kind === 'quake' ? sel.i : null} onPick={(i) => setSel({ kind: 'quake', i })} />}
@@ -337,6 +355,16 @@ export function EarthWatch() {
         >
           RESET VIEW · SOUTHERN AFRICA
         </button>
+        <button
+          className="btn"
+          onClick={() => {
+            setSel(null)
+            setAsking((v) => !v)
+          }}
+          aria-pressed={asking}
+        >
+          WHAT PASSED OVER HERE?
+        </button>
         {on.webcams && <WebcamPanel feed={webcams} view={camView} now={now} onCity={(lat, lon) => flyTo(lat, lon, CITY_DIST)} onOpen={setPlaying} />}
         {on.conj && (
           <ConjunctionPanel
@@ -355,7 +383,11 @@ export function EarthWatch() {
         <AccuracyCheck onRun={runCheck} result={check.result} busy={check.busy} message={check.message} />
       </LayerPanel>
       {on.webcams && playing && <WebcamPlayer cam={webcams.data.find((c) => c.id === playing.id) ?? playing} now={now} onClose={closePlayer} />}
-      <ObjectHud info={info} now={now} onClose={() => setSel(null)} />
+      {asking && !sel ? (
+        <HistoryPanel place={place} history={history} now={now} onClose={() => setAsking(false)} />
+      ) : (
+        <ObjectHud info={info} now={now} onClose={() => setSel(null)} />
+      )}
       <TimeBar simNow={simNow} offsetMin={offsetMin} onOffset={setOffsetMin} />
     </div>
   )

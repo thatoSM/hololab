@@ -28,6 +28,9 @@ npm run lint && npm run typecheck && npm test && npm run build
 
 Notes on what was *not* verified: the session that built this could not reach celestrak.org or opensky-network.org, so the response shapes were coded from their documentation and tested on hand-made fixtures, not live data. The South African satellite group uses CelesTrak name searches (ZACUBE, SUMBANDILA, MDASAT, NSIGHT, TSHEPISO, SUNSAT). In the first real run CelesTrak answered HTTP 404 for a name with no match (SUMBANDILA), which aborted the whole group; 404 is now treated as an empty result. Check the next run for what it returns. Error estimates shown in the HUD are rule-of-thumb models labelled as such, until the accuracy check below records measurements.
 
+## What passed over here?
+Press the button in the layer panel and click the globe. It lists satellites that peaked above 45° at that place in the last 7 days (stations, weather, Earth-observation and South African groups; not Starlink or geostationary), calculated backwards from the current element sets, and shows a 10 km crop of each Sentinel-2 and Landsat picture with date and whole-scene cloud cover from the Microsoft Planetary Computer STAC API (free, no key). The `resource` element group appears after the next "CelesTrak cache" workflow run.
+
 ## Close approaches (conjunction screening)
 The CelesTrak cache workflow also runs `scripts/screen-conjunctions.ts`: ISS/stations and South African satellites against the `active` and debris groups (cosmos-1408, fengyun-1c, iridium-33, cosmos-2251 debris), next 24 h, miss distance under 5 km. Method: altitude-band prefilter, SGP4 every 30 s, local-minimum detection, golden-section refinement of the time of closest approach (`src/earth/conjunction/screen.ts`). Results go to `data/conjunctions.json`; the app lists them in the left panel, clicking one jumps the time slider to the closest approach and marks both objects in red.
 

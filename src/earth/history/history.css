@@ -1,0 +1,4 @@
+.history figure { margin: 8px 0; }
+.history img { display: block; width: 100%; height: auto; background: #000; border: 1px solid #1d3a4a; }
+.history summary { cursor: pointer; margin: 4px 0; }
+.history ul { margin: 4px 0; padding-left: 16px; }
