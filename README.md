@@ -63,6 +63,9 @@ Low-data mode (toggle in the layer panel; switches on automatically when the bro
 ## Ground movement (InSAR)
 Opt-in layer from one COMET LiCSAR Sentinel-1 interferogram over the Vaal: **historical (Apr to May 2017), single pair, relative, about ±10 mm rule-of-thumb error**. EGMS does not cover South Africa. Full checks, limits and licence in [docs/insar.md](docs/insar.md).
 
+## Public webcams
+Opt-in layer from the Windy Webcams API (free tier, needs a free key stored server-side). Setup, terms and limits: [docs/webcams.md](docs/webcams.md).
+
 ## Time slider
 Bottom bar, -24 h to +24 h. Satellites, the terminator and passes follow it. Flights are live-only and hidden while shifted; quakes in the past are filtered to those that had already happened. The estimated error in the HUD grows with distance from the element-set epoch.
 
