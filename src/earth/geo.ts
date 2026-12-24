@@ -21,6 +21,12 @@ export function ecefToScene(x: number, y: number, z: number): [number, number, n
   return [x / EARTH_RADIUS_KM, z / EARTH_RADIUS_KM, -y / EARTH_RADIUS_KM]
 }
 
+/** Inverse of `latLonToScene` for any point on or above the globe. */
+export function sceneToLatLon(x: number, y: number, z: number): { lat: number; lon: number } {
+  const r = Math.hypot(x, y, z)
+  return { lat: Math.asin(y / r) / D2R, lon: Math.atan2(-z, x) / D2R }
+}
+
 export function wrapLon(lon: number): number {
   return ((((lon + 180) % 360) + 360) % 360) - 180
 }

@@ -3,6 +3,7 @@ import { useState } from 'react'
 const items: [string, string, string][] = [
   ['Satellite element sets', 'CelesTrak (celestrak.org), cached by a scheduled job', 'https://celestrak.org'],
   ['Flights', 'The OpenSky Network, crowd-sourced ADS-B (opensky-network.org)', 'https://opensky-network.org'],
+  ['Satellite pictures ("What passed over here?")', 'Contains modified Copernicus Sentinel data; Landsat courtesy of the U.S. Geological Survey; both served by Microsoft Planetary Computer', 'https://planetarycomputer.microsoft.com'],
   ['Earthquakes', 'U.S. Geological Survey earthquake feeds', 'https://earthquake.usgs.gov'],
   ['ISS live position (accuracy check)', 'Where the ISS at (wheretheiss.at)', 'https://wheretheiss.at'],
   ['Ground movement (InSAR)', 'Contains modified Copernicus Sentinel data 2017, analysed by COMET (LiCSAR, CEDA/JASMIN). UK Open Government Licence v3. Lazecky & Maghsoudi (2022) LiCSAR interferometry products, NERC EDS CEDA', 'https://catalogue.ceda.ac.uk/uuid/52cda2e0e6c04272ae15ac836c1e8493'],

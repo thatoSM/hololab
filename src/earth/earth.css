@@ -65,3 +65,4 @@
 .hud.cam-player { top: 50%; left: 50%; transform: translate(-50%, -50%); z-index: 40; width: min(680px, 94vw); max-width: none; max-height: 92%; overflow: auto; box-sizing: border-box; }
 .cam-player iframe { width: 100%; aspect-ratio: 16 / 9; border: 0; display: block; margin-bottom: 6px; }
 .cam-player > a { color: var(--neon); }
+.acccheck a { color: #00e5ff; }

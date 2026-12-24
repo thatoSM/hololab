@@ -34,7 +34,7 @@ const atmoVert = `varying vec3 n; void main(){ n = normalize(normalMatrix * norm
 const atmoFrag = `varying vec3 n; void main(){ float i = pow(max(0.0, 0.72 - dot(n, vec3(0.,0.,1.))), 3.0); gl_FragColor = vec4(0.0, 0.7, 1.0, 1.0) * i; }`
 
 /** Day/night Earth: NASA-derived textures from the three.js examples (MIT repo), city lights on the night side. */
-export function Globe({ sunDir, onClick }: { sunDir: [number, number, number]; onClick?: () => void }) {
+export function Globe({ sunDir, onClick }: { sunDir: [number, number, number]; onClick?: (point: THREE.Vector3, dragPx: number) => void }) {
   const [day, night] = useLoader(THREE.TextureLoader, [`${base}textures/earth_atmos_2048.jpg`, `${base}textures/earth_lights_2048.png`])
   const uniforms = useMemo(() => {
     day.colorSpace = THREE.SRGBColorSpace
@@ -48,7 +48,7 @@ export function Globe({ sunDir, onClick }: { sunDir: [number, number, number]; o
       <mesh
         onClick={(e) => {
           e.stopPropagation()
-          onClick?.()
+          onClick?.(e.point, e.delta)
         }}
       >
         <sphereGeometry args={[1, 96, 64]} />
