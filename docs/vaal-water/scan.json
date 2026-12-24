@@ -1,0 +1,210 @@
+{
+  "scenes": 1868,
+  "failedScenes": 2,
+  "stretches": {
+    "lowerRietspruit": {
+      "waterPixels": 449,
+      "medianWidthM": 9,
+      "years": {
+        "2018": {
+          "clearDates": 96,
+          "fewestInAQuarter": 17,
+          "acquisitionDates": 144
+        },
+        "2019": {
+          "clearDates": 102,
+          "fewestInAQuarter": 20,
+          "acquisitionDates": 144
+        },
+        "2020": {
+          "clearDates": 99,
+          "fewestInAQuarter": 14,
+          "acquisitionDates": 142
+        },
+        "2021": {
+          "clearDates": 86,
+          "fewestInAQuarter": 13,
+          "acquisitionDates": 145
+        },
+        "2022": {
+          "clearDates": 76,
+          "fewestInAQuarter": 14,
+          "acquisitionDates": 146
+        },
+        "2023": {
+          "clearDates": 84,
+          "fewestInAQuarter": 17,
+          "acquisitionDates": 143
+        },
+        "2024": {
+          "clearDates": 94,
+          "fewestInAQuarter": 21,
+          "acquisitionDates": 147
+        },
+        "2025": {
+          "clearDates": 77,
+          "fewestInAQuarter": 11,
+          "acquisitionDates": 157
+        },
+        "2026": {
+          "clearDates": 98,
+          "fewestInAQuarter": 16,
+          "acquisitionDates": 159
+        }
+      }
+    },
+    "lochVaal": {
+      "waterPixels": 20718,
+      "medianWidthM": 234,
+      "years": {
+        "2018": {
+          "clearDates": 88,
+          "fewestInAQuarter": 14,
+          "acquisitionDates": 144
+        },
+        "2019": {
+          "clearDates": 105,
+          "fewestInAQuarter": 20,
+          "acquisitionDates": 144
+        },
+        "2020": {
+          "clearDates": 101,
+          "fewestInAQuarter": 17,
+          "acquisitionDates": 142
+        },
+        "2021": {
+          "clearDates": 97,
+          "fewestInAQuarter": 16,
+          "acquisitionDates": 145
+        },
+        "2022": {
+          "clearDates": 84,
+          "fewestInAQuarter": 16,
+          "acquisitionDates": 146
+        },
+        "2023": {
+          "clearDates": 92,
+          "fewestInAQuarter": 17,
+          "acquisitionDates": 143
+        },
+        "2024": {
+          "clearDates": 103,
+          "fewestInAQuarter": 20,
+          "acquisitionDates": 147
+        },
+        "2025": {
+          "clearDates": 87,
+          "fewestInAQuarter": 13,
+          "acquisitionDates": 157
+        },
+        "2026": {
+          "clearDates": 105,
+          "fewestInAQuarter": 19,
+          "acquisitionDates": 159
+        }
+      }
+    },
+    "barrage": {
+      "waterPixels": 33684,
+      "medianWidthM": 231,
+      "years": {
+        "2018": {
+          "clearDates": 91,
+          "fewestInAQuarter": 14,
+          "acquisitionDates": 144
+        },
+        "2019": {
+          "clearDates": 102,
+          "fewestInAQuarter": 18,
+          "acquisitionDates": 144
+        },
+        "2020": {
+          "clearDates": 99,
+          "fewestInAQuarter": 15,
+          "acquisitionDates": 142
+        },
+        "2021": {
+          "clearDates": 94,
+          "fewestInAQuarter": 16,
+          "acquisitionDates": 145
+        },
+        "2022": {
+          "clearDates": 83,
+          "fewestInAQuarter": 13,
+          "acquisitionDates": 146
+        },
+        "2023": {
+          "clearDates": 89,
+          "fewestInAQuarter": 19,
+          "acquisitionDates": 143
+        },
+        "2024": {
+          "clearDates": 109,
+          "fewestInAQuarter": 24,
+          "acquisitionDates": 147
+        },
+        "2025": {
+          "clearDates": 85,
+          "fewestInAQuarter": 11,
+          "acquisitionDates": 157
+        },
+        "2026": {
+          "clearDates": 101,
+          "fewestInAQuarter": 15,
+          "acquisitionDates": 159
+        }
+      }
+    },
+    "upstreamLethabo": {
+      "waterPixels": 7783,
+      "medianWidthM": 109,
+      "years": {
+        "2018": {
+          "clearDates": 51,
+          "fewestInAQuarter": 8,
+          "acquisitionDates": 144
+        },
+        "2019": {
+          "clearDates": 55,
+          "fewestInAQuarter": 10,
+          "acquisitionDates": 144
+        },
+        "2020": {
+          "clearDates": 53,
+          "fewestInAQuarter": 9,
+          "acquisitionDates": 142
+        },
+        "2021": {
+          "clearDates": 43,
+          "fewestInAQuarter": 7,
+          "acquisitionDates": 145
+        },
+        "2022": {
+          "clearDates": 44,
+          "fewestInAQuarter": 8,
+          "acquisitionDates": 146
+        },
+        "2023": {
+          "clearDates": 44,
+          "fewestInAQuarter": 8,
+          "acquisitionDates": 143
+        },
+        "2024": {
+          "clearDates": 51,
+          "fewestInAQuarter": 8,
+          "acquisitionDates": 147
+        },
+        "2025": {
+          "clearDates": 45,
+          "fewestInAQuarter": 6,
+          "acquisitionDates": 157
+        },
+        "2026": {
+          "clearDates": 56,
+          "fewestInAQuarter": 7,
+          "acquisitionDates": 159
+        }
+      }
+    }
+  }
+}
