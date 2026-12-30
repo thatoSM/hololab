@@ -22,12 +22,13 @@ If the run is red:
 2. Left menu **Workers & Pages** > **Create** > **Pages** tab > **Connect to Git**.
 3. Authorise GitHub, pick **thatoSM/hololab**, click **Begin setup**.
 4. Fill in:
+   - Project name: type `hololab-earth-watch` (`hololab` is taken by someone else, and that site is not yours)
    - Production branch: `main`
    - Framework preset: `None`
    - Build command: `npm run build`
    - Build output directory: `dist`
 5. Open **Environment variables (advanced)** and add `NODE_VERSION` = `22` (the repo also has an `.nvmrc` saying 22).
-6. Click **Save and Deploy**. The first build takes 1 to 3 minutes. You get a free address like `https://hololab.pages.dev`.
+6. Click **Save and Deploy**. The first build takes 1 to 3 minutes. You get a free address like `https://hololab-earth-watch.pages.dev`.
 
 What Cloudflare picks up automatically: the `functions/` folder becomes the OpenSky proxy at `/api/opensky` (one shared, cached request for all visitors, which protects OpenSky's small free allowance). Every push to `main` redeploys.
 
@@ -42,7 +43,7 @@ The guide uses Google's Gemini Live API. The browser never sees your key: a Clou
 Note: HoloLab and StudyStash **share this key's free quota**. If the guide says the quota is used up, StudyStash may be using it, or the other way round. Live audio uses quota quickly, so keep an eye on it.
 
 1. Open https://dashboard.render.com, open your StudyStash service, click **Environment** in the left menu, and copy the value of `GEMINI_API_KEY` (click the eye icon to reveal it, then the copy icon).
-2. Open https://dash.cloudflare.com > **Workers & Pages** > your **hololab** project > **Settings** > **Variables and Secrets** > **Add**.
+2. Open https://dash.cloudflare.com > **Workers & Pages** > your **hololab-earth-watch** project > **Settings** > **Variables and Secrets** > **Add**.
 3. Type: **Secret**. Variable name: `GEMINI_API_KEY` (exactly this, no `VITE_`). Paste the value. Click **Deploy**.
 4. Optional plain-text variables: `GEMINI_API_VERSION` (default `v1beta`), `GEMINI_LIVE_VOICE` (default `Puck`; others: Charon, Kore, Fenrir, Aoede, Leda, Orus, Zephyr) and `GEMINI_LIVE_MODEL` (default `gemini-3.1-flash-live-preview`; Google renames preview models, so check https://ai.google.dev/gemini-api/docs/models if the guide stops working).
 5. Redeploy once (Deployments > latest > **Retry deployment**) so the secret is picked up.
