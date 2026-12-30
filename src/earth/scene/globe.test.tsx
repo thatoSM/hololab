@@ -2,7 +2,9 @@ import ReactThreeTestRenderer from '@react-three/test-renderer'
 import * as THREE from 'three'
 import { describe, expect, test, vi } from 'vitest'
 import { latLonToScene } from '../geo'
+import { cloudAmount } from './clouds'
 import { Globe } from './Globe'
+import { candidateDays, cloudLabel } from './useClouds'
 import { pickTier, textureUrl } from './textures'
 
 // No pictures in a test: the globe must work (and take clicks) without them.
@@ -57,5 +59,19 @@ describe('picture size', () => {
   test('relief and water stop at 4K', () => {
     expect(textureUrl('/', 'day', '8k')).toBe('/earth/day_8k.webp')
     expect(textureUrl('/', 'brc', '8k')).toBe('/earth/brc_4k.jpg')
+  })
+})
+
+describe('clouds', () => {
+  test('only what is clearly whiter than the cloud-free picture counts', () => {
+    expect(cloudAmount(245, 10)).toBe(255)
+    expect(cloudAmount(150, 140)).toBe(0) // desert
+    expect(cloudAmount(10, 10)).toBe(0)
+  })
+  test('asks for yesterday first and says which day is shown', () => {
+    expect(candidateDays(Date.parse('2026-12-30T12:00:00Z'), 2)).toEqual(['2026-12-29', '2026-12-28'])
+    expect(cloudLabel(true, '2026-12-29')).toContain('NASA')
+    expect(cloudLabel(true, null)).toContain('not current')
+    expect(cloudLabel(false, null)).toBe('Clouds off')
   })
 })

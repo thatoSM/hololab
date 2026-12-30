@@ -24,7 +24,7 @@ npm run lint && npm run typecheck && npm test && npm run build
 | Satellites | CelesTrak GP (OMM JSON) | A scheduled GitHub Action (`.github/workflows/celestrak-cache.yml`, every 3 h) fetches each group once and publishes compact JSON to the `data` branch. The browser reads that cache and propagates with SGP4 (satellite.js). The browser never calls CelesTrak. Run the workflow manually once (Actions tab > CelesTrak cache > Run workflow) to create the `data` branch. |
 | Flights | OpenSky Network, anonymous | Southern Africa bounding box, polled at most every 5 min through a shared edge cache (`functions/api/opensky.js`) so all visitors share one request. 429 responses are honoured. |
 | Earthquakes | USGS M2.5+ past-day GeoJSON | Polled every 5 min. |
-| Textures | three.js examples (`earth_atmos_2048`, `earth_lights_2048`) | Static files in `public/textures`. |
+| Textures | NASA Blue Marble and Black Marble, GIBS clouds | Static files in `public/earth`, see `docs/earth-textures.md`. |
 
 Notes on what was *not* verified: the session that built this could not reach celestrak.org or opensky-network.org, so the response shapes were coded from their documentation and tested on hand-made fixtures, not live data. The South African satellite group uses CelesTrak name searches (ZACUBE, SUMBANDILA, MDASAT, NSIGHT, TSHEPISO, SUNSAT). In the first real run CelesTrak answered HTTP 404 for a name with no match (SUMBANDILA), which aborted the whole group; 404 is now treated as an empty result. Check the next run for what it returns. Error estimates shown in the HUD are rule-of-thumb models labelled as such, until the accuracy check below records measurements.
 

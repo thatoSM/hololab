@@ -103,7 +103,7 @@ export default function SplatViewer() {
         {stats && <p>{stats.splats.toLocaleString()} splats · {stats.fps} fps (cap {DEFAULT_BUDGET.maxFps})</p>}
         <button className="btn" onClick={() => setSource({ kind: 'sample' })}>Load sample scene</button>
         <label className="btn splat-file">
-          OPEN A LOCAL FILE
+          Open a local file
           <input type="file" accept=".ply,.spz,.splat,.ksplat,.sog" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) setSource({ kind: 'file', file: f }); e.target.value = '' }} />
         </label>
         {source && <button className="btn" onClick={() => { setSource(null); setStats(null); setError(null); setStatus('Viewer is off. GPU memory released.') }}>Unload</button>}

@@ -38,3 +38,7 @@ kbd { color: var(--muted); border: 1px solid var(--line); border-radius: 4px; pa
 .problem { grid-column: 1 / -1; color: var(--warn); font-size: 12px; }
 .problem summary { cursor: pointer; }
 .problem div { color: var(--muted); overflow-wrap: anywhere; }
+@media (max-width: 800px) {
+  .hud-left { right: 12px; max-width: none; max-height: 40%; }
+  .hud.hud-right { top: auto; bottom: 12px; left: 12px; right: 12px; max-width: none; max-height: 40%; overflow: auto; }
+}

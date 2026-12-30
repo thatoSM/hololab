@@ -60,7 +60,7 @@ interface Props {
   sunDir: [number, number, number]
   tier?: Tier
   clouds?: boolean
-  /** Recent cloud picture (brightness = cloud). Without it the stock clouds in the relief picture are used. */
+  /** Recent satellite picture. Without it the stored clouds in the relief picture are used. */
   cloudImage?: CanvasImageSource | null
   onClick?: (point: THREE.Vector3, dragPx: number) => void
 }
@@ -81,7 +81,8 @@ export function Globe({ sunDir, tier = '2k', clouds = true, cloudImage = null, o
   globe.uniforms.sun.value.set(...sunDir)
 
   // Relief, roughness and clouds share one picture: rebuild it when the clouds change.
-  const brc = useMemo(() => (maps.brc ? withClouds(maps.brc, clouds, cloudImage) : null), [maps.brc, clouds, cloudImage])
+  const cloudFree = (maps.day?.image as CanvasImageSource | undefined) ?? null
+  const brc = useMemo(() => (maps.brc ? withClouds(maps.brc, clouds, cloudImage, cloudFree) : null), [maps.brc, clouds, cloudImage, cloudFree])
   useEffect(
     () => () => {
       if (brc && brc !== maps.brc) brc.dispose()
