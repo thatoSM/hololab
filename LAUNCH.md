@@ -30,11 +30,13 @@ If the run is red:
 `wrangler.toml` does the rest: the files in `dist/` are served as the site, and `worker/index.ts` answers `/api/*` with the handlers in `functions/` (the OpenSky proxy keeps one shared, cached request for all visitors, which protects OpenSky's small free allowance). Every push to `main` redeploys. Node 22 comes from `.nvmrc`.
 
 ## Step 3. Environment variables
-None are required for Earth Watch itself, and none are needed for the offline app, performance mode, splat viewer, Motion Lab, InSAR layer or KiwiSDR panel. The optional talking guide needs one secret, see Step 3b. The only other optional one is `VITE_GP_BASE`, for when you fork the repo or host the data files somewhere else. `.env.example` lists every variable the code actually reads (`VITE_GP_BASE`, `GEMINI_API_KEY`, `GEMINI_LIVE_MODEL`, `GEMINI_LIVE_VOICE`, `GEMINI_API_VERSION`). See `.env.example`. If you set it, add it in Cloudflare under **Settings > Build > Variables and secrets** (it is read while building) and redeploy. It is public: never put secrets in a `VITE_` variable. Earth Watch itself uses no API keys.
+None are required for Earth Watch itself, and none are needed for the offline app, performance mode or InSAR layer. The only optional one is `VITE_GP_BASE`, for when you fork the repo or host the data files somewhere else. `.env.example` lists every variable the code actually reads (`VITE_GP_BASE`, `GEMINI_API_KEY`, `GEMINI_LIVE_MODEL`, `GEMINI_LIVE_VOICE`, `GEMINI_API_VERSION`). See `.env.example`. If you set it, add it in Cloudflare under **Settings > Build > Variables and secrets** (it is read while building) and redeploy. It is public: never put secrets in a `VITE_` variable. Earth Watch itself uses no API keys.
 
 For local development: `npm ci`, then `npm run dev`, open the address it prints.
 
-## Step 3b. Turn on the talking guide (optional, free)
+## Step 3b. Talking guide (hidden for now, skip this step)
+The Guide, Motion Lab, Splat viewer and KiwiSDR are hidden from the site until they are good enough. Their code and docs are kept. The notes below are for when the Guide comes back.
+
 The guide uses Google's Gemini Live API. The browser never sees your key: the Worker (`/api/live-token`) swaps it for a one-use, 10-minute token. You already have the key: it is the `GEMINI_API_KEY` StudyStash uses. Do not create a new one.
 
 Note: HoloLab and StudyStash **share this key's free quota**. If the guide says the quota is used up, StudyStash may be using it, or the other way round. Live audio uses quota quickly, so keep an eye on it.
@@ -60,21 +62,17 @@ Open your `.workers.dev` address, hard-refresh (Ctrl+Shift+R), then check each l
 - [ ] Drag the time slider: the day/night line moves. Press **LIVE** to return.
 - [ ] On a phone: turn on **Low-data mode** and check it still runs.
 - [ ] Satellite Inspector tab opens and parts can be clicked and exploded.
-- [ ] Optional: **TALK TO THE GUIDE** (bottom-right) connects, the head's mouth moves when it talks, and talking over it stops it at once.
 - [ ] Click **CREDITS** and confirm the source list shows.
 - [ ] Optional: turn on "South African" satellites. These are found by name search and may be incomplete or empty; see README.
 - [ ] Optional: turn on Starlink and watch the frame rate on your PC. Report it, because nobody has measured it on real hardware yet.
 
 ## Step 4b. What ships with the app (nothing to download)
-These files are in the repo and deploy with the site. Total about 1.6 MB, no data download, no extra services, no keys:
-- `public/splats/hololab-satellite.splat` (1.4 MB): sample for the **SPLAT VIEWER** tab (opt-in, GPU-capped; see `docs/splat-viewer.md`).
-- `public/magnify/` (about 35 KB): **MOTION LAB** sample, a synthetic clip (CC0). Regenerating it is optional (`docs/motion-magnification.md`). If you do, `.venv-magnify` (about 100 MB) and `magnify-data/` are safe to delete afterwards.
+This file is in the repo and deploys with the site: no data download, no extra services, no keys.
 - `public/insar/vaal.json` (131 KB): **InSAR** layer for the Vaal. Historical data from 2017, so the layer is labelled STALE on purpose. See `docs/insar.md`.
-- **KIWISDR** panel: links only, online only, nothing is fetched by the app. The receiver list is a hand-made snapshot (`docs/kiwisdr.md`).
 
 ## Step 4c. Install and offline test (PWA)
 The service worker only runs in a built or deployed site, never under `npm run dev`. It also caches the files above. Test it locally or on the `.workers.dev` address:
-1. Open the site once while online and wait about 10 seconds. Optionally tick Starlink and open the SPLAT VIEWER, MOTION LAB and InSAR once, so their data is stored too.
+1. Open the site once while online and wait about 10 seconds. Optionally tick Starlink and open InSAR once, so their data is stored too.
 2. In Chrome or Edge click **INSTALL APP** (or the install icon in the address bar).
 3. Turn Wi-Fi off (or in DevTools, Network tab, tick Offline), then reload. The globe should still open, satellites should still move, and an amber badge should read "offline, data from <time>".
 4. Turn Wi-Fi on again.
