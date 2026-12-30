@@ -19,10 +19,10 @@ export function Credits() {
   const [open, setOpen] = useState(false)
   return (
     <>
-      <button onClick={() => setOpen((v) => !v)} aria-expanded={open}>CREDITS</button>
+      <button onClick={() => setOpen((v) => !v)} aria-expanded={open}>Credits</button>
       {open && (
         <div className="hud credits" role="dialog" aria-label="Data sources and credits">
-          <h3>DATA SOURCES</h3>
+          <h3>Data sources</h3>
           <ul>
             {items.map(([what, who, href]) => (
               <li key={what}>
@@ -31,7 +31,7 @@ export function Credits() {
             ))}
           </ul>
           <p className="hint">Positions are predictions or reports with the age and estimated error shown in each object panel. Not for navigation or safety decisions.</p>
-          <button className="btn" onClick={() => setOpen(false)}>CLOSE</button>
+          <button className="btn" onClick={() => setOpen(false)}>Close</button>
         </div>
       )}
     </>

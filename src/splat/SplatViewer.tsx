@@ -96,17 +96,17 @@ export default function SplatViewer() {
     <div className="splat">
       <div ref={host} className="splat-host" />
       <div className="hud splat-panel">
-        <h3>SPLAT VIEWER</h3>
-        <div className="kind">GAUSSIAN SPLATTING · OPT-IN · GPU-CAPPED</div>
+        <h3>Splat viewer</h3>
+        <div className="kind">Gaussian splatting · opt-in · GPU capped</div>
         <p>{status}</p>
         {error && <p className="warn" role="alert">{error}</p>}
         {stats && <p>{stats.splats.toLocaleString()} splats · {stats.fps} fps (cap {DEFAULT_BUDGET.maxFps})</p>}
-        <button className="btn" onClick={() => setSource({ kind: 'sample' })}>LOAD SAMPLE SCENE</button>
+        <button className="btn" onClick={() => setSource({ kind: 'sample' })}>Load sample scene</button>
         <label className="btn splat-file">
           OPEN A LOCAL FILE
           <input type="file" accept=".ply,.spz,.splat,.ksplat,.sog" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) setSource({ kind: 'file', file: f }); e.target.value = '' }} />
         </label>
-        {source && <button className="btn" onClick={() => { setSource(null); setStats(null); setError(null); setStatus('Viewer is off. GPU memory released.') }}>UNLOAD</button>}
+        {source && <button className="btn" onClick={() => { setSource(null); setStats(null); setError(null); setStatus('Viewer is off. GPU memory released.') }}>Unload</button>}
         <p className="hint">
           Caps: {DEFAULT_BUDGET.maxSplats.toLocaleString()} splats, {DEFAULT_BUDGET.maxFileBytes / 1048576} MB file, pixel ratio {DEFAULT_BUDGET.maxPixelRatio}, {DEFAULT_BUDGET.maxFps} fps. Files stay on your computer. Drag to orbit, scroll to zoom.
         </p>

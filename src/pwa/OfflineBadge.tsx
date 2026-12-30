@@ -8,12 +8,12 @@ export function OfflineBadge({ online, anyFromCache, times, now }: { online: boo
     <>
       {text && (
         <div className="offline-badge" role="status">
-          ● {text}
+          {text}
         </div>
       )}
       {install && (
         <button className="btn install-btn" onClick={() => void install.install()}>
-          INSTALL APP
+          Install app
         </button>
       )}
     </>

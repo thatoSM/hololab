@@ -11,15 +11,15 @@ export function KiwiPanel() {
   const list = nearest(KIWI_RECEIVERS, HOME.lat, HOME.lon)
   return (
     <>
-      <button onClick={() => setOpen((v) => !v)} aria-expanded={open}>KIWISDR</button>
+      <button onClick={() => setOpen((v) => !v)} aria-expanded={open}>KiwiSDR</button>
       {open && (
         <div className="hud credits kiwi" role="dialog" aria-label="Public KiwiSDR receivers">
-          <h3>KIWISDR RECEIVERS (ONLINE ONLY)</h3>
+          <h3>KiwiSDR receivers (online only)</h3>
           <p className="hint">
             A KiwiSDR is a public software-defined radio you can listen to in a browser. These links need the internet and do not work offline.
             {!online && ' You are offline right now.'}
           </p>
-          <h3>NEAR SOUTH AFRICA</h3>
+          <h3>Near South Africa</h3>
           <ul>
             {list.map((r) => (
               <li key={r.url}>
@@ -29,7 +29,7 @@ export function KiwiPanel() {
               </li>
             ))}
           </ul>
-          <h3>FIND MORE</h3>
+          <h3>Find more</h3>
           <ul>
             {KIWI_DIRECTORIES.map((d) => (
               <li key={d.url}>
@@ -40,7 +40,7 @@ export function KiwiPanel() {
           <p className="hint">
             Each receiver belongs to a volunteer who sets their own limits (session time, slots). Be polite: one tab, no automation. HoloLab only links to them and never fetches their data.
           </p>
-          <button className="btn" onClick={() => setOpen(false)}>CLOSE</button>
+          <button className="btn" onClick={() => setOpen(false)}>Close</button>
         </div>
       )}
     </>

@@ -8,8 +8,8 @@ export function InsarPanel({ data, now, offline }: { data: InsarData; now: numbe
   const here = valueAt(file, values, OBSERVER.lat, OBSERVER.lon)
   const age = formatAge(ageMs(Date.parse(file.secondaryDate), now))
   return (
-    <div className="acccheck">
-      <h3>GROUND MOVEMENT (INSAR) · {file.name.toUpperCase()}</h3>
+    <details className="acccheck" open>
+      <summary>Ground movement · {file.name}</summary>
       <div className="hint">
         <b className="warn">HISTORICAL · {file.primaryDate} to {file.secondaryDate} ({age}). Not current.</b> One Sentinel-1 interferogram, not a time series: it shows
         movement along the satellite line of sight in that window only, relative to the area median. Blue = toward satellite, red = away; about ±{file.errorMm} mm
@@ -24,6 +24,6 @@ export function InsarPanel({ data, now, offline }: { data: InsarData; now: numbe
         <span>0</span>
         <span>+25 mm</span>
       </div>
-    </div>
+    </details>
   )
 }

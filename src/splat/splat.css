@@ -3,5 +3,5 @@
 .splat-host canvas { display: block; }
 .splat-panel { top: 12px; left: 12px; width: 280px; display: grid; gap: 8px; }
 .splat-panel p { margin: 0; }
-.splat-panel .warn { color: #ffb000; }
+.splat-panel .warn { color: var(--warn); }
 .splat-file { display: block; text-align: center; cursor: pointer; }

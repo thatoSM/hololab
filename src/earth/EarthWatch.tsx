@@ -3,6 +3,8 @@ import { Canvas } from '@react-three/fiber'
 import { Html, OrbitControls, Stars } from '@react-three/drei'
 import * as THREE from 'three'
 import { Globe } from './scene/Globe'
+import { pickTier } from './scene/textures'
+import { useClouds } from './scene/useClouds'
 import { PassImageLayer, ConjunctionLayer, CoverageLayer, FlightLayer, OrbitPath, QuakeLayer, SatLayer } from './scene/layers'
 import { FpsCounter, PerfPanel } from './perf/PerfPanel'
 import { FrameLimiter, GpuInfo, PerfProbe } from './perf/PerfProbe'
@@ -10,7 +12,7 @@ import { capRecords, PERF, PerfStore } from './perf/perf'
 import { PASSES_BASE } from './rf/data'
 import { objectRecord } from './conjunction/data'
 import { accumulateCoverage, gapCells } from './data/coverage'
-import { PassImagePanel, ConjunctionPanel, AccuracyCheck, HealthBar, LayerPanel, ObjectHud, TimeBar, type CheckResult, type Chip, type Hud, type LayerRow } from './ui/panels'
+import { PassImagePanel, ConjunctionPanel, AccuracyCheck, LayerPanel, ObjectHud, TimeBar, type CheckResult, type Hud, type LayerRow } from './ui/panels'
 import { fetchIssLive, positionErrorKm } from './accuracy'
 import { usePassImages, useConjunctions, useFlights, useInsar, useNow, useQuakes, useSatGroup } from './hooks'
 import { InsarLayer } from './insar/InsarLayer'
@@ -23,7 +25,6 @@ import { sunDirection } from './sun'
 import { SAT_GROUPS, gpStale } from './data/celestrak'
 import { deadReckon, flightFreshness, SA_BBOX } from './data/opensky'
 import { quakeFreshness } from './data/usgs'
-import { formatAge, ageMs } from './freshness'
 import { OfflineBadge } from '../pwa/OfflineBadge'
 import { useOnline } from '../pwa/hooks'
 import { buildSat, satFreshness, stateAt } from './sat/propagate'
@@ -62,6 +63,12 @@ export function EarthWatch() {
   const perfOptOut = useRef(false)
   const [on, setOn] = useState<Record<string, boolean>>({ stations: true, starlink: false, weather: false, sa: false, flights: true, quakes: true, conj: true, rf: true, insar: false, webcams: false })
   const [sel, setSel] = useState<Sel>(null)
+  // A slow machine first loses clouds and picture size (reduced), and only then gets performance mode.
+  const [reduced, setReduced] = useState(false)
+  const [maxTexture, setMaxTexture] = useState(2048)
+  const cloudsOff = reduced || perf || lowData
+  const tier = pickTier({ maxTexture, lowData, reduced: reduced || perf, screenWidth: window.screen?.width ?? 0 })
+  const clouds = useClouds(!cloudsOff)
   const [showGaps, setShowGaps] = useState(true)
   const [conjSel, setConjSel] = useState<number | null>(null)
   // "What passed over here?": armed, then the next globe clicks pick the place.
@@ -203,17 +210,6 @@ export function EarthWatch() {
     { id: 'quakes', label: 'Earthquakes (USGS)', color: '#ff3b5c', on: on.quakes, status: quakes.status, updatedAt: quakes.fetchedAt, count: quakes.data.length, error: quakes.error, stale: quakesStale },
   ]
 
-  const chips: Chip[] = [
-    ...['stations', 'starlink', 'weather', 'sa'].filter((id) => on[id]).map((id) => {
-      const r = rows.find((x) => x.id === id)!
-      return { label: `CelesTrak·${id}`, state: chipState(r), detail: r.updatedAt ? formatAge(ageMs(r.updatedAt, now)) : r.status } satisfies Chip
-    }),
-    ...(['flights', 'quakes'] as const).filter((id) => on[id]).map((id) => {
-      const r = rows.find((x) => x.id === id)!
-      return { label: id === 'flights' ? 'OpenSky' : 'USGS', state: chipState(r), detail: r.updatedAt ? formatAge(ageMs(r.updatedAt, now)) : r.status } satisfies Chip
-    }),
-  ]
-
   const info: Hud | null = useMemo(() => {
     if (!sel) return null
     if (sel.kind === 'sat') {
@@ -222,7 +218,7 @@ export function EarthWatch() {
       const s = stateAt(sat, new Date(simNow))
       const fresh = satFreshness(sat, simNow)
       return {
-        kind: `SATELLITE · ${SAT_GROUPS.find((g) => g.id === sel.gid)?.label ?? ''}`,
+        kind: `Satellite · ${SAT_GROUPS.find((g) => g.id === sel.gid)?.label ?? ''}`,
         title: sat.name,
         fresh,
         rows: s
@@ -243,7 +239,7 @@ export function EarthWatch() {
       if (!f) return null
       const r = deadReckon(f, now)
       return {
-        kind: 'AIRCRAFT · OpenSky',
+        kind: 'Aircraft · OpenSky',
         title: f.callsign,
         fresh: flightFreshness(f, now),
         rows: [
@@ -260,7 +256,7 @@ export function EarthWatch() {
     const q = quakeList[sel.i]
     if (!q) return null
     return {
-      kind: 'EARTHQUAKE · USGS',
+      kind: 'Earthquake · USGS',
       title: `M${fmt(q.mag, 1)}`,
       fresh: { ...quakeFreshness(quakes.fetchedAt, now), dataTime: q.timeMs > 0 ? quakes.fetchedAt : null },
       rows: [
@@ -276,15 +272,18 @@ export function EarthWatch() {
 
   return (
     <div className="earth">
-      <Canvas camera={{ position: startCam.toArray(), fov: 40, near: 0.01, far: 200 }} dpr={lowData || perf ? [1, 1] : [1, 2]} frameloop={perf ? 'demand' : 'always'} onPointerMissed={() => setSel(null)}>
+      <Canvas onCreated={({ gl }) => setMaxTexture(gl.capabilities.maxTextureSize)} camera={{ position: startCam.toArray(), fov: 40, near: 0.01, far: 200 }} dpr={lowData || perf ? [1, 1] : [1, 2]} frameloop={perf ? 'demand' : 'always'} onPointerMissed={() => setSel(null)}>
         <color attach="background" args={['#02060d']} />
-        <PerfProbe store={perfStore} autoEnabled={!perf && !perfOptOut.current} onAuto={() => setPerfMode(true, true)} />
+        <PerfProbe store={perfStore} autoEnabled={!perf && !perfOptOut.current} onAuto={() => (reduced ? setPerfMode(true, true) : setReduced(true))} />
         <GpuInfo onGpu={(n) => (gpuName.current = n)} />
         {perf && <FrameLimiter />}
         <Stars radius={90} depth={40} count={perf ? 800 : 2500} factor={3} fade />
         <Suspense fallback={null}>
           <Globe
             sunDir={sunDir}
+            tier={tier}
+            clouds={!cloudsOff}
+            cloudImage={clouds.image}
             onClick={(p, dragPx) => {
               setSel(null)
               if (asking && dragPx < 5) setPlace(sceneToLatLon(p.x, p.y, p.z))
@@ -327,8 +326,6 @@ export function EarthWatch() {
         <OrbitControls ref={controls} enablePan={false} minDistance={1.12} maxDistance={12} rotateSpeed={0.5} zoomSpeed={0.7} />
       </Canvas>
       <OfflineBadge online={online} anyFromCache={feedList.some((f) => f.c)} times={feedList.map((f) => f.t)} now={now} />
-      <HealthBar chips={chips} />
-      <FpsCounter store={perfStore} perf={perf} auto={perfAuto} />
       <LayerPanel
         rows={rows}
         onToggle={(id) => !(lowData && id === 'starlink') && setOn((o) => ({ ...o, [id]: !o[id] }))}
@@ -339,21 +336,15 @@ export function EarthWatch() {
           setOn((o) => ({ ...o, starlink: false }))
         }}
       >
-        <label className="layer on lowdata">
-          <input type="checkbox" checked={showGaps} onChange={() => setShowGaps((v) => !v)} />
-          <span className="lname">Flight coverage gaps</span>
-          <span className="lmeta">Amber = no aircraft reported there yet this session ({gaps.length} cells). Could be empty sky or no ADS-B receivers nearby; OpenSky cannot tell which. Oceans and remote land are usually under-covered. Dashed box = area we query.</span>
-        </label>
-        <PerfPanel store={perfStore} perf={perf} auto={perfAuto} onToggle={() => setPerfMode(!perf, false)} starlinkOn={on.starlink} starlinkTotal={gp.starlink.data.length} />
         <button
-          className="btn reset"
+          className="btn"
           onClick={() => {
             controls.current?.object.position.copy(startCam)
             controls.current?.target.set(0, 0, 0)
             controls.current?.update()
           }}
         >
-          RESET VIEW · SOUTHERN AFRICA
+          Reset view
         </button>
         <button
           className="btn"
@@ -363,7 +354,7 @@ export function EarthWatch() {
           }}
           aria-pressed={asking}
         >
-          WHAT PASSED OVER HERE?
+          What passed over here?
         </button>
         {on.webcams && <WebcamPanel feed={webcams} view={camView} now={now} onCity={(lat, lon) => flyTo(lat, lon, CITY_DIST)} onOpen={setPlaying} />}
         {on.conj && (
@@ -381,6 +372,16 @@ export function EarthWatch() {
         {on.rf && <PassImagePanel index={rf.data} now={now} />}
         {on.insar && insar.data && <InsarPanel data={insar.data} now={now} offline={insar.status === 'error'} />}
         <AccuracyCheck onRun={runCheck} result={check.result} busy={check.busy} message={check.message} />
+        <details className="more">
+          <summary>Settings</summary>
+        <label className="layer on lowdata">
+          <input type="checkbox" checked={showGaps} onChange={() => setShowGaps((v) => !v)} />
+          <span className="lname">Flight coverage gaps</span>
+          <span className="lmeta">Amber = no aircraft reported there yet this session ({gaps.length} cells). Could be empty sky or no ADS-B receivers nearby; OpenSky cannot tell which. Oceans and remote land are usually under-covered. Dashed box = area we query.</span>
+        </label>
+        <PerfPanel store={perfStore} perf={perf} auto={perfAuto} onToggle={() => setPerfMode(!perf, false)} starlinkOn={on.starlink} starlinkTotal={gp.starlink.data.length} />
+        </details>
+        <p className="hint">Click a satellite, aircraft or quake for its details.</p>
       </LayerPanel>
       {on.webcams && playing && <WebcamPlayer cam={webcams.data.find((c) => c.id === playing.id) ?? playing} now={now} onClose={closePlayer} />}
       {asking && !sel ? (
@@ -388,14 +389,10 @@ export function EarthWatch() {
       ) : (
         <ObjectHud info={info} now={now} onClose={() => setSel(null)} />
       )}
-      <TimeBar simNow={simNow} offsetMin={offsetMin} onOffset={setOffsetMin} />
+      <TimeBar simNow={simNow} offsetMin={offsetMin} onOffset={setOffsetMin}>
+        <span>{clouds.label}</span>
+        <FpsCounter store={perfStore} perf={perf} auto={perfAuto} />
+      </TimeBar>
     </div>
   )
-}
-
-function chipState(r: LayerRow): Chip['state'] {
-  if (!r.on) return 'off'
-  if (r.status === 'loading') return 'loading'
-  if (r.status === 'error' && r.updatedAt == null) return 'error'
-  return r.stale ? 'stale' : r.status === 'error' ? 'error' : 'ok'
 }

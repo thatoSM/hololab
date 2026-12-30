@@ -1,4 +1,5 @@
 import { useEffect } from 'react'
+import { Problem } from '../../Problem'
 import { CITIES, isLive, webcamLabel, type View, type Webcam } from './data'
 import type { WebcamFeed } from './useWebcams'
 
@@ -20,8 +21,8 @@ export function WindyCredit() {
 
 export function WebcamPanel({ feed, view, now, onCity, onOpen }: { feed: WebcamFeed; view: View | null; now: number; onCity: (lat: number, lon: number) => void; onOpen: (c: Webcam) => void }) {
   return (
-    <div className="acccheck">
-      <h3>PUBLIC WEBCAMS</h3>
+    <details className="acccheck" open>
+      <summary>Public webcams</summary>
       <div className="cam-cities">
         {CITIES.map((c) => (
           <button key={c.name} className="btn" onClick={() => onCity(c.lat, c.lon)}>
@@ -32,7 +33,7 @@ export function WebcamPanel({ feed, view, now, onCity, onOpen }: { feed: WebcamF
       {!view && <div className="hint">Zoom in (or pick a city) to load the cameras in view.</div>}
       {view && feed.status === 'loading' && <div className="hint">Loading cameras…</div>}
       {view && feed.status === 'ok' && feed.data.length === 0 && <div className="hint">No cameras listed in this area.</div>}
-      {feed.error && <div className="lerr">{feed.error}</div>}
+      {feed.error && <Problem what="Webcams" detail={feed.error} />}
       <ul className="cams">
         {feed.data.map((c) => (
           <li key={c.id}>
@@ -52,7 +53,7 @@ export function WebcamPanel({ feed, view, now, onCity, onOpen }: { feed: WebcamF
         ))}
       </ul>
       <WindyCredit />
-    </div>
+    </details>
   )
 }
 
