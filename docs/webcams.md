@@ -7,9 +7,9 @@ The key stays on the server (`functions/api/webcams.ts`). Without it the layer s
 
 On the live site:
 1. Open https://api.windy.com/keys, sign in (free), and create a key of type **Webcams API**. Copy it.
-2. Open https://dash.cloudflare.com, then **Workers & Pages**, your **hololab-earth-watch** project, **Settings**, **Variables and Secrets**, **Add**.
+2. Open https://dash.cloudflare.com, then **Workers & Pages**, your **hololab-earth-watch** Worker, **Settings**, **Variables and Secrets**, **Add**.
 3. Type **Secret**, name `WINDY_WEBCAMS_KEY`, paste the key, save.
-4. **Deployments**, latest one, **Retry deployment**.
+4. Click **Deploy**.
 
 On a Windows PC (PowerShell), from the repo folder:
 ```powershell
@@ -17,7 +17,7 @@ npm ci
 npm run build
 $key = Read-Host "Paste your Windy Webcams key"
 Set-Content -Path .dev.vars -Value "WINDY_WEBCAMS_KEY=$key" -Encoding ascii
-npx wrangler pages dev dist
+npx wrangler dev
 ```
 Then open the address it prints. `npm run dev` does not run the server function.
 

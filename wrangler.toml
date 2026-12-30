@@ -1,4 +1,9 @@
-# Cloudflare Pages config. Build command: npm run build   Output directory: dist
+# Cloudflare Worker with static files. Build command: npm run build   Deploy command: npx wrangler deploy
 name = "hololab-earth-watch"
+main = "worker/index.ts"
 compatibility_date = "2026-12-01"
-pages_build_output_dir = "dist"
+
+[assets]
+directory = "./dist"
+not_found_handling = "single-page-application"
+run_worker_first = ["/api/*"]

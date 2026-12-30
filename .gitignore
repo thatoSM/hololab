@@ -9,3 +9,6 @@ dist
 # Motion magnification: bulk output (delete this folder any time)
 magnify-data/
 __pycache__/
+
+# Wrangler local state
+.wrangler/

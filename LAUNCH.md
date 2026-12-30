@@ -17,49 +17,46 @@ If the run is red:
 - "Permission denied" or "403" on the Publish step: go to the repo **Settings > Actions > General > Workflow permissions**, choose **Read and write permissions**, Save, and run again.
 - A CelesTrak error for one group: that group is skipped and keeps its old file. If *every* group fails the run fails. Wait an hour and run again (CelesTrak blocks repeated requests, so do not spam the button).
 
-## Step 2. Deploy the website on Cloudflare Pages
+## Step 2. Deploy the website on Cloudflare Workers
 1. Go to https://dash.cloudflare.com and sign up or log in.
-2. Left menu **Workers & Pages** > **Create** > **Pages** tab > **Connect to Git**.
-3. Authorise GitHub, pick **thatoSM/hololab**, click **Begin setup**.
+2. Left menu **Workers & Pages** > **Create application** > **From Git repository** > **Continue with GitHub**.
+3. Authorise GitHub and pick **thatoSM/hololab**.
 4. Fill in:
-   - Project name: type `hololab-earth-watch` (`hololab` is taken by someone else, and that site is not yours)
-   - Production branch: `main`
-   - Framework preset: `None`
+   - Project name: `hololab-earth-watch` (it must match `name` in `wrangler.toml`)
    - Build command: `npm run build`
-   - Build output directory: `dist`
-5. Open **Environment variables (advanced)** and add `NODE_VERSION` = `22` (the repo also has an `.nvmrc` saying 22).
-6. Click **Save and Deploy**. The first build takes 1 to 3 minutes. You get a free address like `https://hololab-earth-watch.pages.dev`.
+   - Deploy command: `npx wrangler deploy`
+5. Deploy. The first build takes 1 to 3 minutes. You get a free address that ends in `.workers.dev`, not `.pages.dev`. Copy it from the project's page.
 
-What Cloudflare picks up automatically: the `functions/` folder becomes the OpenSky proxy at `/api/opensky` (one shared, cached request for all visitors, which protects OpenSky's small free allowance). Every push to `main` redeploys.
+`wrangler.toml` does the rest: the files in `dist/` are served as the site, and `worker/index.ts` answers `/api/*` with the handlers in `functions/` (the OpenSky proxy keeps one shared, cached request for all visitors, which protects OpenSky's small free allowance). Every push to `main` redeploys. Node 22 comes from `.nvmrc`.
 
 ## Step 3. Environment variables
-None are required for Earth Watch itself, and none are needed for the offline app, performance mode, splat viewer, Motion Lab, InSAR layer or KiwiSDR panel. The optional talking guide needs one secret, see Step 3b. The only other optional one is `VITE_GP_BASE`, for when you fork the repo or host the data files somewhere else. `.env.example` lists every variable the code actually reads (`VITE_GP_BASE`, `GEMINI_API_KEY`, `GEMINI_LIVE_MODEL`, `GEMINI_LIVE_VOICE`, `GEMINI_API_VERSION`). See `.env.example`. If you set it, add it in Cloudflare under **Settings > Variables and Secrets** for the Pages project and redeploy. It is public: never put secrets in a `VITE_` variable. Earth Watch itself uses no API keys.
+None are required for Earth Watch itself, and none are needed for the offline app, performance mode, splat viewer, Motion Lab, InSAR layer or KiwiSDR panel. The optional talking guide needs one secret, see Step 3b. The only other optional one is `VITE_GP_BASE`, for when you fork the repo or host the data files somewhere else. `.env.example` lists every variable the code actually reads (`VITE_GP_BASE`, `GEMINI_API_KEY`, `GEMINI_LIVE_MODEL`, `GEMINI_LIVE_VOICE`, `GEMINI_API_VERSION`). See `.env.example`. If you set it, add it in Cloudflare under **Settings > Build > Variables and secrets** (it is read while building) and redeploy. It is public: never put secrets in a `VITE_` variable. Earth Watch itself uses no API keys.
 
 For local development: `npm ci`, then `npm run dev`, open the address it prints.
 
 ## Step 3b. Turn on the talking guide (optional, free)
-The guide uses Google's Gemini Live API. The browser never sees your key: a Cloudflare Function (`/api/live-token`) swaps it for a one-use, 10-minute token. You already have the key: it is the `GEMINI_API_KEY` StudyStash uses. Do not create a new one.
+The guide uses Google's Gemini Live API. The browser never sees your key: the Worker (`/api/live-token`) swaps it for a one-use, 10-minute token. You already have the key: it is the `GEMINI_API_KEY` StudyStash uses. Do not create a new one.
 
 Note: HoloLab and StudyStash **share this key's free quota**. If the guide says the quota is used up, StudyStash may be using it, or the other way round. Live audio uses quota quickly, so keep an eye on it.
 
 1. Open https://dashboard.render.com, open your StudyStash service, click **Environment** in the left menu, and copy the value of `GEMINI_API_KEY` (click the eye icon to reveal it, then the copy icon).
-2. Open https://dash.cloudflare.com > **Workers & Pages** > your **hololab-earth-watch** project > **Settings** > **Variables and Secrets** > **Add**.
+2. Open https://dash.cloudflare.com > **Workers & Pages** > your **hololab-earth-watch** Worker > **Settings** > **Variables and Secrets** > **Add**.
 3. Type: **Secret**. Variable name: `GEMINI_API_KEY` (exactly this, no `VITE_`). Paste the value. Click **Deploy**.
-4. Optional plain-text variables: `GEMINI_API_VERSION` (default `v1beta`), `GEMINI_LIVE_VOICE` (default `Puck`; others: Charon, Kore, Fenrir, Aoede, Leda, Orus, Zephyr) and `GEMINI_LIVE_MODEL` (default `gemini-3.1-flash-live-preview`; Google renames preview models, so check https://ai.google.dev/gemini-api/docs/models if the guide stops working).
-5. Redeploy once (Deployments > latest > **Retry deployment**) so the secret is picked up.
+4. Optional variables, also added as type **Secret** (a deploy removes plain-text ones set in the dashboard): `GEMINI_API_VERSION` (default `v1beta`), `GEMINI_LIVE_VOICE` (default `Puck`; others: Charon, Kore, Fenrir, Aoede, Leda, Orus, Zephyr) and `GEMINI_LIVE_MODEL` (default `gemini-3.1-flash-live-preview`; Google renames preview models, so check https://ai.google.dev/gemini-api/docs/models if the guide stops working).
+5. Redeploy once only if the guide still says it is not set up (**Deployments** tab, then push any commit or retry the latest build).
 6. Optional, your own model: export an avatar as a GLB with ARKit blendshapes, name it `guide.glb`, put it in `public/avatar/`, commit and push. This file is optional: without it the guide shows its built-in stylised avatar labelled "AI guide". With it, the avatar is loaded from the file and the label switches to the likeness disclosure. Commit only the .glb, never face photos.
    The guide is online-only. With no internet it shows a text "offline" message, and without `guide.glb` or the key the built-in head still shows.
 7. Test: open your site, click **TALK TO THE GUIDE**, allow the microphone, and speak. If you see "not set up on this site yet", the secret is missing or you did not redeploy.
 
 ## Step 4. Post-launch checks (5 minutes)
-Open your `.pages.dev` address, hard-refresh (Ctrl+Shift+R), then check each line:
+Open your `.workers.dev` address, hard-refresh (Ctrl+Shift+R), then check each line:
 
 - [ ] The globe loads, you can drag to rotate and scroll to zoom, and the night side shows city lights.
 - [ ] Top bar: **CelesTrak**, **OpenSky**, **USGS** chips are green. Hover a chip for its age.
 - [ ] Left panel: "ISS & stations" shows a count and "updated X min ago" (not "no data"). If it says "cache job has not run yet", do Step 1.
 - [ ] Click a satellite dot: right panel shows altitude, speed, data age, estimated error, and "Next visible pass".
 - [ ] **Compare ISS to live** in the left panel returns a small number of km. Add the result to the README accuracy log with the date.
-- [ ] Flights layer: aircraft appear over Southern Africa within a minute. If the OpenSky chip is red, open `/api/opensky` on your site. A JSON answer means the proxy works and OpenSky is just rate limiting; an error page means check the Pages build log for the Functions step.
+- [ ] Flights layer: aircraft appear over Southern Africa within a minute. If the OpenSky chip is red, open `/api/opensky` on your site. A JSON answer means the proxy works and OpenSky is just rate limiting; an error page means check the Worker's **Logs**.
 - [ ] Drag the time slider: the day/night line moves. Press **LIVE** to return.
 - [ ] On a phone: turn on **Low-data mode** and check it still runs.
 - [ ] Satellite Inspector tab opens and parts can be clicked and exploded.
@@ -76,7 +73,7 @@ These files are in the repo and deploy with the site. Total about 1.6 MB, no dat
 - **KIWISDR** panel: links only, online only, nothing is fetched by the app. The receiver list is a hand-made snapshot (`docs/kiwisdr.md`).
 
 ## Step 4c. Install and offline test (PWA)
-The service worker only runs in a built or deployed site, never under `npm run dev`. It also caches the files above. Test it locally or on the `.pages.dev` address:
+The service worker only runs in a built or deployed site, never under `npm run dev`. It also caches the files above. Test it locally or on the `.workers.dev` address:
 1. Open the site once while online and wait about 10 seconds. Optionally tick Starlink and open the SPLAT VIEWER, MOTION LAB and InSAR once, so their data is stored too.
 2. In Chrome or Edge click **INSTALL APP** (or the install icon in the address bar).
 3. Turn Wi-Fi off (or in DevTools, Network tab, tick Offline), then reload. The globe should still open, satellites should still move, and an amber badge should read "offline, data from <time>".
@@ -92,7 +89,7 @@ Performance mode (fewer Starlinks, smaller points, 30 fps cap) switches on by it
 - Weather images (optional, needs hardware): see `docs/ground-station.md`. Until you publish a first image the "Weather images" layer shows "no pass published yet", which is normal.
 
 ## Free-tier limits to know about (verify on the providers' pages, they change)
-- Cloudflare Pages: free builds and unlimited static bandwidth; Pages Functions count against the free Workers allowance (around 100,000 requests a day at time of writing). The OpenSky proxy caches for 5 minutes, so it uses very little.
+- Cloudflare Workers: requests for static files are free and unlimited; `/api/*` requests count against the free Workers allowance (around 100,000 requests a day at time of writing). Free builds are limited per month. The OpenSky proxy caches for 5 minutes, so it uses very little.
 - GitHub Actions: free for public repos. The cache job took about 75 seconds on its first run, 8 times a day.
 - OpenSky anonymous: small daily credit budget, which is why polling is slow and shared.
 - CelesTrak: do not fetch more often than every 2 hours; the job runs every 3.

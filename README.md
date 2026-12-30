@@ -14,9 +14,9 @@ npm run dev        # local dev server
 npm run lint && npm run typecheck && npm test && npm run build
 ```
 
-## Deploy (Cloudflare Pages, free)
-1. Cloudflare dashboard > Workers & Pages > Create > Pages > Connect to Git > pick this repo.
-2. Build command `npm run build`, output directory `dist`, env var `NODE_VERSION=22`.
+## Deploy (Cloudflare Workers, free)
+1. Cloudflare dashboard > Workers & Pages > Create application > From Git repository > Continue with GitHub > thatoSM/hololab.
+2. Build command `npm run build`, deploy command `npx wrangler deploy`. The address ends in `.workers.dev`. Full steps: [LAUNCH.md](LAUNCH.md).
 
 ## Earth Watch data sources (all free, no keys)
 | Layer | Source | How we use it |
