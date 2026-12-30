@@ -1,4 +1,4 @@
 # Cloudflare Pages config. Build command: npm run build   Output directory: dist
-name = "hololab"
+name = "hololab-earth-watch"
 compatibility_date = "2026-12-01"
 pages_build_output_dir = "dist"
