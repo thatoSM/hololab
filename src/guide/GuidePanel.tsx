@@ -4,6 +4,7 @@ import { guideLabel } from './label'
 import { LiveSession, type GuideStatus } from './liveClient'
 import { PcmPlayer } from './player'
 import { isNetworkError, isOffline, OFFLINE_MESSAGE } from './offline'
+import { Problem } from '../Problem'
 import './guide.css'
 
 const STATUS_TEXT: Record<GuideStatus | 'offline', string> = {
@@ -122,7 +123,7 @@ export function GuidePanel() {
 
   return (
     <>
-      {!open && <button className="guide-fab" onClick={() => void start()}>TALK TO THE GUIDE</button>}
+      {!open && <button className="guide-fab" onClick={() => void start()}>Guide</button>}
       {open && (
         <div className="hud guide-panel" role="dialog" aria-label="HoloLab Guide">
           <div className="guide-face"><GuideAvatar analyser={analyser} hasGlb={hasGlb} /></div>
@@ -131,15 +132,15 @@ export function GuidePanel() {
           {status === 'offline' && (
             <div className="guide-error" role="status">
               {OFFLINE_MESSAGE}
-              <button className="btn" onClick={() => void start()}>TRY AGAIN</button>
+              <button className="btn" onClick={() => void start()}>Try again</button>
             </div>
           )}
-          {error && <div className="guide-error" role="alert">{error}</div>}
+          {error && (error.startsWith('Microphone') ? <div className="guide-error" role="alert">{error}</div> : <Problem what="Guide" detail={error} />)}
           <form onSubmit={send} className="guide-type">
             <input value={text} onChange={(e) => setText(e.target.value)} placeholder="Or type a question" aria-label="Type to the guide" disabled={status === 'connecting' || status === 'error' || status === 'offline'} />
-            <button className="btn" type="submit" disabled={status === 'connecting' || status === 'error' || status === 'offline'}>SEND</button>
+            <button className="btn" type="submit" disabled={status === 'connecting' || status === 'error' || status === 'offline'}>Send</button>
           </form>
-          <button className="btn" onClick={end}>END</button>
+          <button className="btn" onClick={end}>End</button>
           <p className="hint">{guideLabel(hasGlb)}</p>
           <p className="hint">Your voice goes to Google&apos;s Gemini Live. Nothing is saved by HoloLab.</p>
         </div>

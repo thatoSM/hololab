@@ -6,10 +6,9 @@ export function FpsCounter({ store, perf, auto }: { store: PerfStore; perf: bool
   const s = useSyncExternalStore(store.subscribe, store.getSnapshot)
   const cls = s.fps === 0 ? '' : s.fps >= 50 ? 'good' : s.fps >= 30 ? 'warn' : 'bad'
   return (
-    <div className={`hud fps ${cls}`} role="status" aria-label="Frame rate">
-      <b>{s.fps ? Math.round(s.fps) : '--'}</b> FPS
-      <span>{perf ? (auto ? `PERF (auto) · cap ${PERF.fpsCap}` : `PERF · cap ${PERF.fpsCap}`) : 'full quality'}</span>
-    </div>
+    <span className={`fps ${cls}`} role="status" aria-label="Frame rate">
+      <b>{s.fps ? Math.round(s.fps) : '--'}</b> fps{perf && (auto ? ` · performance mode (auto), cap ${PERF.fpsCap}` : ` · performance mode, cap ${PERF.fpsCap}`)}
+    </span>
   )
 }
 
@@ -39,11 +38,11 @@ export function PerfPanel({ store, perf, auto, onToggle, starlinkOn, starlinkTot
         {s.recording != null ? (
           <>
             Frame test running… {Math.round(s.recording)}/30 s. Leave this tab visible and do not touch the globe.{' '}
-            <button className="btn" onClick={() => store.cancel()}>CANCEL</button>
+            <button className="btn" onClick={() => store.cancel()}>Cancel</button>
           </>
         ) : (
           <button className="btn" onClick={() => store.start()} title="Records 30 s of frame times and gives average, 1% low and stutters">
-            RUN 30 s FRAME TEST
+            Run 30 s frame test
           </button>
         )}
         {!starlinkOn && s.recording == null && <div>For the Starlink test, switch the Starlink layer on first ({starlinkTotal || 'about 9000'} satellites).</div>}
@@ -57,7 +56,7 @@ export function PerfPanel({ store, perf, auto, onToggle, starlinkOn, starlinkTot
               void navigator.clipboard?.writeText(s.report ?? '').then(() => setCopied(true))
             }}
           >
-            {copied ? 'COPIED' : 'COPY RESULT'}
+            {copied ? 'Copied' : 'Copy result'}
           </button>
         </>
       )}

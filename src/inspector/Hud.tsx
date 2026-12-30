@@ -15,7 +15,7 @@ export function Hud({ title, parts, selected, exploded, onToggleExplode, onSelec
       <div className="hud hud-left">
         <h2>{title}</h2>
         <button className="btn" onClick={onToggleExplode}>
-          {exploded ? 'ASSEMBLE' : 'EXPLODE'} <kbd>E</kbd>
+          {exploded ? 'Assemble' : 'Explode'} <kbd>E</kbd>
         </button>
         <ul className="parts">
           {parts.map((p) => (

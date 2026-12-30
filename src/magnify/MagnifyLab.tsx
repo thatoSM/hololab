@@ -41,7 +41,7 @@ export function MagnifyLab() {
   return (
     <div className="magnify">
       <div className="hud magnify-panel">
-        <h2>MOTION LAB</h2>
+        <h2>Motion lab</h2>
         {state.kind === 'loading' && <p>Loading clip info...</p>}
         {state.kind === 'error' && (
           <p>Clip not available ({state.msg}). Run <code>tools/magnify/magnify.py</code> or check the files in <code>public/magnify</code>.</p>
@@ -58,7 +58,7 @@ export function MagnifyLab() {
                 <figcaption>MAGNIFIED x{state.meta.alpha}</figcaption>
               </figure>
             </div>
-            <button className="btn" onClick={toggle}>{playing ? 'PAUSE' : 'PLAY BOTH'}</button>
+            <button className="btn" onClick={toggle}>{playing ? 'Pause' : 'Play both'}</button>
             <p><b>{state.meta.title}</b></p>
             <p>{describeGain(state.meta)}</p>
             <p className="hint">

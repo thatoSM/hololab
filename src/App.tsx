@@ -17,20 +17,22 @@ export function App() {
   return (
     <div className="app">
       <nav className="tabs">
-        <button className={tab === 'earth' ? 'active' : ''} onClick={() => setTab('earth')}>EARTH WATCH</button>
-        <button className={tab === 'inspector' ? 'active' : ''} onClick={() => setTab('inspector')}>SATELLITE INSPECTOR</button>
-        <button className={tab === 'magnify' ? 'active' : ''} onClick={() => setTab('magnify')}>MOTION LAB</button>
+        <button className={tab === 'earth' ? 'active' : ''} onClick={() => setTab('earth')}>Earth Watch</button>
+        <button className={tab === 'inspector' ? 'active' : ''} onClick={() => setTab('inspector')}>Satellite inspector</button>
+        <button className={tab === 'magnify' ? 'active' : ''} onClick={() => setTab('magnify')}>Motion lab</button>
         <KiwiPanel />
-        <button className={tab === 'splat' ? 'active' : ''} onClick={() => setTab('splat')}>SPLAT VIEWER</button>
+        <button className={tab === 'splat' ? 'active' : ''} onClick={() => setTab('splat')}>Splat viewer</button>
         <Credits />
       </nav>
       <ErrorBoundary><GuidePanel /></ErrorBoundary>
+      <main className="main">
       <ErrorBoundary key={tab}>
         {tab === 'earth' ? <EarthWatch />
           : tab === 'splat' ? <Suspense fallback={null}><SplatViewer /></Suspense>
           : tab === 'magnify' ? <MagnifyLab />
-          : <Inspector title="SATELLITE INSPECTOR" parts={satelliteParts} />}
+          : <Inspector title="Satellite inspector" parts={satelliteParts} />}
       </ErrorBoundary>
+      </main>
     </div>
   )
 }
