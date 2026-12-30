@@ -6,4 +6,4 @@
 - Verify API endpoints and rate limits against current docs before coding against them.
 - Data accuracy is a feature: every live object carries its data age and an estimated error.
 - User is based in Sebokeng, South Africa (about -26.59, 27.84).
-- Deploy target: Cloudflare Pages (see wrangler.toml, README).
+- Deploy target: Cloudflare Workers with static assets (see wrangler.toml, worker/index.ts, README).
